@@ -39,6 +39,10 @@ function headTags(meta: RouteMeta) {
     `<link rel="canonical" href="${esc(meta.canonical)}" />`,
     `<meta name="robots" content="${meta.robots}" />`,
     `<meta name="author" content="${esc(site.name)}" />`,
+    // Search Console "HTML tag" ownership check — set the token in site.config.json
+    ...(site.googleSiteVerification
+      ? [`<meta name="google-site-verification" content="${esc(site.googleSiteVerification)}" />`]
+      : []),
     '',
     `<meta property="og:type" content="${meta.ogType}" />`,
     `<meta property="og:site_name" content="${esc(site.name)}" />`,

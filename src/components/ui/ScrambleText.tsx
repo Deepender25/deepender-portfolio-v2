@@ -10,10 +10,13 @@ interface ScrambleTextProps {
 const CHARS = 'abcdefghijklmnopqrstuvwxyz+-_~|/\\';
 
 export function ScrambleText({ text, delay = 0, className = "" }: ScrambleTextProps) {
-  // Mobile and reduced-motion visitors see the final text immediately
+  // Mobile, reduced-motion visitors and crawlers see the final text immediately —
+  // a renderer that never runs animation frames would otherwise index blank space
   const isStatic =
     typeof window !== 'undefined' &&
-    (window.innerWidth < 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    (window.innerWidth < 768 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent));
 
   const [displayText, setDisplayText] = useState(isStatic ? text : text.replace(/./g, ' '));
 

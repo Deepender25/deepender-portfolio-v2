@@ -80,7 +80,7 @@ export default function App() {
   const envBgCycleMins = parseInt(import.meta.env.VITE_BACKGROUND_CYCLE_MINUTES || '10', 10);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [bgCycle, setBgCycle] = useState(0);
-  const [route, setRoute] = useState(() => window.location.pathname);
+  const [route, setRoute] = useState(() => window.location.pathname.replace(/\/+$/, '') || '/');
 
   /* Case-study overlay route: /work/:slug */
   const workSlug = route.startsWith('/work/')
@@ -103,28 +103,24 @@ export default function App() {
   const activeBg = envBgType === '0-1' ? bgCycle.toString() : envBgType;
 
   useEffect(() => {
-    // If the user reloads the page via the browser, redirect to the home page
-    const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-    if (navEntries.length > 0 && navEntries[0].type === 'reload') {
-      window.history.replaceState(null, '', '/');
-      window.scrollTo(0, 0);
-    }
-
+    // Reloads keep the current URL, so /resume and /work/:slug reopen their overlays
+    const currentPath = () => window.location.pathname.replace(/\/+$/, '') || '/';
     const handleLocationChange = () => {
-      setRoute(window.location.pathname);
-      if (window.location.pathname === '/resume') {
-        setIsResumeOpen(true);
-      } else {
-        setIsResumeOpen(false);
-      }
+      const path = currentPath();
+      setRoute(path);
+      setIsResumeOpen(path === '/resume');
     };
 
     // Check initial path
     handleLocationChange();
 
+    // A browser reload of the home page starts from the top (the scroll-driven
+    // hero animations expect it); overlay and section URLs are restored as-is
+    const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navEntry?.type === 'reload' && currentPath() === '/') window.scrollTo(0, 0);
+
     // Check if initial load requires scrolling
-    const path = window.location.pathname;
-    const sectionId = path.substring(1);
+    const sectionId = currentPath().substring(1);
     if (['about', 'skills', 'experience', 'projects', 'contact'].includes(sectionId)) {
       setTimeout(() => scrollToTarget(sectionId), 500);
     }
