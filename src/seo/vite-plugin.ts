@@ -7,9 +7,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
+import { diagramLines } from '../data/case-studies';
 import {
   jsonLd,
   portfolio,
+  projectCaseStudy,
   projectPath,
   robotsTxt,
   routeMeta,
@@ -77,10 +79,34 @@ function headTags(meta: RouteMeta) {
 
 /* Plain-HTML summary for visitors and crawlers without JavaScript. Every case
    study is linked, so all pages stay discoverable even without rendering. */
+/* The full case-study text, so crawlers that skip JavaScript still read the article */
+function caseStudyHtml(project: NonNullable<RouteMeta['project']>) {
+  const study = projectCaseStudy(project);
+  if (!study) return '';
+  const list = (items: string[]) => `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`;
+  const sections = study.sections
+    .map((section) =>
+      [
+        `<h2>${esc(section.title)}</h2>`,
+        ...(section.paragraphs ?? []).map((text) => `<p>${esc(text)}</p>`),
+        section.diagram ? list(diagramLines(section.diagram)) : '',
+        section.points ? list(section.points) : '',
+        section.stats ? list(section.stats.map((stat) => `${stat.value}: ${stat.label}`)) : '',
+        section.stack ? list(section.stack.map((group) => `${group.group}: ${group.items.join(', ')}`)) : '',
+        section.note ? `<p>${esc(section.note)}</p>` : '',
+      ].join(''),
+    )
+    .join('');
+  const video = study.video
+    ? `<h2>${esc(study.video.title)}</h2><p>${esc(study.video.caption)}</p>${list(study.video.chapters.map((c) => `${Math.floor(c.at / 60)}:${String(c.at % 60).padStart(2, '0')} ${c.label}`))}`
+    : '';
+  return `<p>${esc(study.tagline)}</p><p>${esc(study.summary)}</p>${video}${sections}`;
+}
+
 function noscript(meta: RouteMeta) {
   const project = meta.project;
   const intro = project
-    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p><p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} - ${esc(site.jobTitle)}</a></p>`
+    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p>${caseStudyHtml(project)}<p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} - ${esc(site.jobTitle)}</a></p>`
     : `<h1>${esc(site.name)}</h1><p>${esc(site.jobTitle)} · ${esc(site.location.city)}, India</p><p>${esc(portfolio.hero.description1)}</p>`;
   const work = portfolio.projects
     .map((p) => `<li><a href="${projectPath(p)}">${esc(p.title)}</a> - ${esc(p.description)}</li>`)

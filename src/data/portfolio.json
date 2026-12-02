@@ -76,17 +76,86 @@
       "live": "https://www.edgedrop.app/",
       "msStore": "https://apps.microsoft.com/detail/9P3JMHN9M4NR",
       "showStars": true,
-      "clip": "/videos/edge-drop.webm",
-      "poster": "/videos/edge-drop.jpg",
+      "clip": "/videos/edge-drop-loop.webm",
+      "poster": "/videos/edge-drop-tour.jpg",
+      "ogImage": "/videos/edge-drop-og.jpg",
+      "demo": {
+        "src": "/videos/edge-drop/master.m3u8",
+        "poster": "/videos/edge-drop-tour.jpg"
+      },
       "clips": [
-        { "src": "https://www.edgedrop.app/assets/open-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/open-v5.webp" },
-        { "src": "https://www.edgedrop.app/assets/copy-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/copy-v5.webp" },
-        { "src": "https://www.edgedrop.app/assets/drag-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/drag-v5.webp" },
-        { "src": "https://www.edgedrop.app/assets/stacks-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/stacks-v5.webp" },
-        { "src": "https://www.edgedrop.app/assets/preview-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/preview-v5.webp" },
-        { "src": "https://www.edgedrop.app/assets/notes-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/notes-v5.webp" }
+        {
+          "src": "https://www.edgedrop.app/assets/open-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/open-v5.webp"
+        },
+        {
+          "src": "https://www.edgedrop.app/assets/copy-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/copy-v5.webp"
+        },
+        {
+          "src": "https://www.edgedrop.app/assets/drag-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/drag-v5.webp"
+        },
+        {
+          "src": "https://www.edgedrop.app/assets/stacks-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/stacks-v5.webp"
+        },
+        {
+          "src": "https://www.edgedrop.app/assets/preview-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/preview-v5.webp"
+        },
+        {
+          "src": "https://www.edgedrop.app/assets/notes-v5.mp4",
+          "poster": "https://www.edgedrop.app/assets/posters/notes-v5.webp"
+        }
       ],
       "icon": "AppWindow"
+    },
+    {
+      "title": "Wicky",
+      "category": "AI AGENT",
+      "description": "An AI superconnector that finds the right person for you, introduces you only when you both say yes, joins your call by voice, and follows up on what was promised.",
+      "tech": [
+        "Python",
+        "FastAPI",
+        "Next.js",
+        "PostgreSQL",
+        "pgvector",
+        "Claude",
+        "Gemini",
+        "ElevenLabs",
+        "Playwright"
+      ],
+      "github": "#",
+      "live": "#",
+      "clip": "/videos/wicky.webm",
+      "poster": "/videos/wicky.jpg",
+      "ogImage": "/videos/wicky-og.jpg",
+      "demo": {
+        "src": "/videos/wicky/master.m3u8",
+        "poster": "/videos/wicky-demo.jpg"
+      }
+    },
+    {
+      "title": "Campus Connect AI",
+      "category": "AI AGENT",
+      "description": "AI-powered multilingual chatbot for campus information. Features Gemini LLM, dynamic knowledge base, Telegram/web interfaces, and a secure admin dashboard.",
+      "tech": [
+        "Next.js",
+        "React",
+        "Flask",
+        "Python",
+        "Supabase",
+        "ChromaDB",
+        "Gemini API",
+        "LangChain"
+      ],
+      "github": "https://github.com/Deepender25/Campus_Chatbot",
+      "live": "#",
+      "clip": "/videos/campus-chatbot.webm",
+      "poster": "/videos/campus-chatbot.jpg",
+      "icon": "MessageSquare",
+      "githubLabel": "Project overview"
     },
     {
       "title": "Readme Architect AI",
@@ -106,29 +175,9 @@
       "icon": "FileText"
     },
     {
-      "title": "Campus Chatbot",
-      "category": "AI AGENT",
-      "description": "AI-powered multilingual chatbot for campus information. Features Gemini LLM, dynamic knowledge base, Telegram/web interfaces, and a secure admin dashboard.",
-      "tech": [
-        "Next.js",
-        "React",
-        "Flask",
-        "Python",
-        "Supabase",
-        "ChromaDB",
-        "Gemini API",
-        "LangChain"
-      ],
-      "github": "https://github.com/Deepender25/Campus_Chatbot",
-      "live": "#",
-      "clip": "/videos/campus-chatbot.webm",
-      "poster": "/videos/campus-chatbot.jpg",
-      "icon": "MessageSquare"
-    },
-    {
       "title": "CursorViaCam",
       "category": "HCI",
-      "description": "AI-powered head tracking mouse control system for hands-free computer interaction, designed to assist users with motor impairments.",
+      "description": "Hands-free mouse control with a webcam: move your head to steer the cursor and blink to click. Designed to assist users with motor impairments.",
       "tech": [
         "Python",
         "PyQt6",
@@ -215,7 +264,7 @@
     {
       "title": "Video-to-Shorts",
       "category": "AI VIDEO",
-      "description": "Converts long-form videos into short-form content with AI-generated subtitles. Powered by Gemini API for intelligent content analysis and subtitle generation.",
+      "description": "Turns long-form videos into short clips: AI picks the strongest moments, cuts them and adds word-timed subtitles you can edit before export.",
       "tech": [
         "React",
         "TypeScript",
@@ -223,7 +272,7 @@
         "Flask",
         "Whisper",
         "FFmpeg",
-        "Gemini API"
+        "OpenRouter"
       ],
       "github": "https://github.com/Deepender25/Video-to-Shorts",
       "live": "#",
@@ -239,8 +288,7 @@
         "Python",
         "Flask",
         "Whisper",
-        "FFmpeg",
-        "Gemini API"
+        "FFmpeg"
       ],
       "github": "https://github.com/Deepender25/Sub-Gen",
       "live": "#",

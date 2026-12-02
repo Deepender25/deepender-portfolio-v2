@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ExternalLink, Github, Store } from 'lucide-react';
 import portfolioData from '../data/portfolio.json';
@@ -8,6 +8,8 @@ import { useScrollLock } from '../lib/scroll-lock';
 import { projectPath, projectSlug } from '../seo/meta';
 import { canFallBack, projectClips } from '../lib/clips';
 import ProjectCover from './ui/ProjectCover';
+import CaseStudyArticle from './case-study/CaseStudyArticle';
+import { findCaseStudy } from '../data/case-studies';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -58,6 +60,9 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
 
   if (!project) return null;
 
+  // Projects with a long-form write-up get the scrolling article instead of the one-screen view
+  const study = findCaseStudy(slug);
+
   const clips = projectClips(project, fallback);
   const isPlaylist = clips.length > 1;
   // Modulo keeps the index valid for the one render before the slug reset lands
@@ -93,7 +98,15 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
         </div>
       </header>
 
-      {/* ── Main — single viewport on desktop, scrollable on mobile ── */}
+      {study ? (
+        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {/* Keyed by project, so stepping to the next case study starts with fresh video state */}
+          <Fragment key={slug}>
+            <CaseStudyArticle project={project} study={study} index={index} scrollRoot={mainRef} />
+          </Fragment>
+        </main>
+      ) : (
+      /* ── Main — single viewport on desktop, scrollable on mobile ── */
       <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
         <div className="mx-auto grid h-full w-full max-w-7xl grid-cols-1 items-center gap-8 px-6 py-8 md:grid-cols-12 md:gap-10 md:px-12 md:py-4">
           {/* Identity */}
@@ -112,7 +125,7 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
               {project.github !== '#' && (
                 <a href={project.github} target="_blank" rel="noreferrer" className={ghostPill}>
                   <Github size={14} />
-                  Source Code
+                  {(project as { githubLabel?: string }).githubLabel ?? 'Source Code'}
                 </a>
               )}
               {project.live !== '#' && (
@@ -190,6 +203,7 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
           </div>
         </div>
       </main>
+      )}
 
       {/* ── Bottom rail — previous / next ───────────────────────────── */}
       <footer className="shrink-0 border-t border-white/[0.08]">

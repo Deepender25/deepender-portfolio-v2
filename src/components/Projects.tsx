@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import portfolioData from '../data/portfolio.json';
-import { ArrowUpRight, Github, Play, Star, Store, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Github, Play, Star, Store, X } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { navigate } from '../utils/navigation';
 import { useFocusTrap } from '../lib/focus-trap';
 import { useScrollLock } from '../lib/scroll-lock';
-import { projectPath } from '../seo/meta';
+import { projectCaseStudy, projectPath } from '../seo/meta';
 import { canFallBack, projectClips, type Clip } from '../lib/clips';
 import ProjectCover from './ui/ProjectCover';
+import StreamVideo from './ui/StreamVideo';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -29,6 +30,10 @@ interface ProjectRow {
   msStore?: string;
   showStars?: boolean;
   icon?: string;
+  /** Full-length demo: the card plays its short clip, the player opens this */
+  demo?: Clip;
+  /** Button text for the GitHub link when the repo is not plain source code */
+  githubLabel?: string;
 }
 
 const ghostPill =
@@ -276,6 +281,15 @@ export default function Projects() {
           const clipPoster = clips[clipAt]?.poster || poster || undefined;
           const advance = isPlaylist ? () => nextClip(index, clips.length) : undefined;
           const onClipError = () => fallBack(index, project);
+          const openPlayer = () => {
+            if (project.demo) {
+              setLightboxAt(0);
+              setLightbox({ clips: [project.demo], title: project.title });
+            } else {
+              setLightboxAt(clipAt);
+              setLightbox({ clips, title: project.title });
+            }
+          };
 
           return (
             <article key={project.title} className="work-item group relative border-t border-white/[0.08] last:border-b">
@@ -327,7 +341,7 @@ export default function Projects() {
                         className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white transition-all duration-300 hover:bg-white hover:text-black active:scale-95"
                       >
                         <Github size={14} />
-                        Source Code
+                        {project.githubLabel ?? 'Source Code'}
                       </a>
                     )}
                     {project.live !== '#' && (
@@ -347,6 +361,29 @@ export default function Projects() {
                         Microsoft Store
                       </a>
                     )}
+                    {project.demo && (
+                      <button
+                        type="button"
+                        onClick={openPlayer}
+                        className="flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[11px] uppercase tracking-wider font-medium text-black transition-all duration-300 hover:bg-white/90 hover:scale-[1.03] active:scale-95"
+                      >
+                        <Play size={12} className="fill-current" />
+                        Watch Demo
+                      </button>
+                    )}
+                    {projectCaseStudy(project) && (
+                      <a
+                        href={projectPath(project)}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          navigate(projectPath(project));
+                        }}
+                        className={ghostPill}
+                      >
+                        <BookOpen size={13} />
+                        Case Study
+                      </a>
+                    )}
                     {project.showStars && project.github !== '#' && (
                       <GithubStars
                         repo={project.github.replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '')}
@@ -362,10 +399,7 @@ export default function Projects() {
                   data-media-index={index}
                   data-cursor={hasClip ? 'Play demo' : 'View on GitHub'}
                   onClick={() => {
-                    if (hasClip) {
-                      setLightboxAt(clipAt);
-                      setLightbox({ clips, title: project.title });
-                    }
+                    if (hasClip) openPlayer();
                     else window.open(project.github, '_blank', 'noopener,noreferrer');
                   }}
                   aria-label={hasClip ? `Play ${project.title} demo video` : `Open ${project.title} on GitHub`}
@@ -447,7 +481,7 @@ export default function Projects() {
                   {hasClip && (
                     <span className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-full border border-white/[0.12] bg-black/50 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white/80 opacity-90 backdrop-blur-md transition-opacity duration-300 group-hover/media:opacity-100">
                       <Play size={11} />
-                      Expand
+                      {project.demo ? 'Watch demo' : 'Expand'}
                     </span>
                   )}
                 </button>
@@ -493,9 +527,9 @@ export default function Projects() {
               </div>
 
               <div className="aspect-video w-full bg-black">
-                <video
+                <StreamVideo
                   key={lightbox.clips[lightboxAt]?.src}
-                  src={lightbox.clips[lightboxAt]?.src}
+                  src={lightbox.clips[lightboxAt]?.src ?? ''}
                   poster={lightbox.clips[lightboxAt]?.poster}
                   controls
                   autoPlay

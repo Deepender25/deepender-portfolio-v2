@@ -26,5 +26,12 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/work/campus-chatbot",
+      "destination": "/work/campus-connect-ai",
+      "permanent": true
+    }
   ]
 }

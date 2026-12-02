@@ -7,6 +7,7 @@
  */
 import site from '../../site.config.json';
 import portfolio from '../data/portfolio.json';
+import { findCaseStudy, type CaseStudy } from '../data/case-studies';
 
 export type Project = (typeof portfolio.projects)[number];
 
@@ -19,6 +20,9 @@ export const projectSlug = (title: string) => title.toLowerCase().replace(/\s+/g
 export const projectPath = (project: { title: string }) => `/work/${projectSlug(project.title)}`;
 
 export const findProject = (slug: string) => portfolio.projects.find((p) => projectSlug(p.title) === slug) ?? null;
+
+/** The long-form write-up for a project, if it has one */
+export const projectCaseStudy = (project: { title: string }): CaseStudy | null => findCaseStudy(projectSlug(project.title));
 
 /** In-page section routes — same document as "/", so they canonicalise to it */
 const HOME_ALIASES = new Set(['/', '/about', '/skills', '/experience', '/projects', '/contact', '/resume']);
@@ -78,9 +82,10 @@ export function workMeta(project: Project): RouteMeta {
     : project.poster
       ? { src: project.poster, width: 960, height: 540 }
       : { src: site.ogImage, width: 1200, height: 630 };
+  const study = projectCaseStudy(project);
   return {
-    title: `${project.title} - ${category} | ${site.name}`,
-    description: snippet(project.description),
+    title: study ? `${study.seoTitle} | ${site.name}` : `${project.title} - ${category} | ${site.name}`,
+    description: snippet(study?.seoDescription ?? project.description),
     canonical: absoluteUrl(projectPath(project)),
     robots: INDEXABLE,
     ogType: 'website',
@@ -178,6 +183,24 @@ export function jsonLd(meta: RouteMeta) {
   }
 
   const workId = `${meta.canonical}#work`;
+  const study = projectCaseStudy(project);
+  const { demo } = project as { demo?: { src: string; poster?: string } };
+  const videoId = `${meta.canonical}#demo`;
+  // A recorded walkthrough can show up as a video result in search
+  const videoNode =
+    study?.video && demo
+      ? {
+          '@type': 'VideoObject',
+          '@id': videoId,
+          name: study.video.title,
+          description: study.video.caption,
+          thumbnailUrl: [demo.poster, project.poster].filter(isLink).map((src) => absoluteUrl(src!)),
+          uploadDate: study.video.uploadDate,
+          duration: study.video.isoDuration,
+          contentUrl: absoluteUrl(demo.src),
+          inLanguage: 'en',
+        }
+      : null;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -208,11 +231,14 @@ export function jsonLd(meta: RouteMeta) {
         url: meta.canonical,
         image: meta.image,
         genre: project.category ? titleCase(project.category) : undefined,
-        keywords: project.tech.join(', '),
+        keywords: (study ? [...study.keywords] : project.tech).join(', '),
         author: { '@id': ids.person },
         creator: { '@id': ids.person },
+        ...(study ? { dateCreated: study.year, abstract: study.summary } : {}),
+        ...(videoNode ? { video: { '@id': videoId } } : {}),
         sameAs: [project.github, project.live, (project as { msStore?: string }).msStore].filter(isLink),
       },
+      ...(videoNode ? [videoNode] : []),
       { '@type': 'Person', '@id': ids.person, name: site.name, url: `${SITE_URL}/` },
     ],
   };
