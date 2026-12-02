@@ -281,13 +281,6 @@ export default function HangingIdCard({ className }: { className?: string }) {
       >
         {/* Padding, not a margin on the pass: a margin would collapse through and drag the clip down */}
         <div className="relative -translate-x-1/2 pt-[14cqw]">
-          {/* Ring through the crimp, a short link, and a bulldog clamp gripping the card's top edge */}
-          <span aria-hidden className="absolute left-1/2 top-[-2.5cqw] z-10 h-[7.5cqw] w-[7.5cqw] -translate-x-1/2 rounded-full border-[1.3cqw] border-[#d4d4d4] shadow-[inset_0_0_0_0.3cqw_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.6)]" />
-          <span aria-hidden className="absolute left-1/2 top-[4cqw] z-10 h-[7cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a7a7a] via-[#f0f0f0] to-[#7a7a7a]" />
-          <span aria-hidden className="absolute left-1/2 top-[10cqw] z-10 flex h-[9.5cqw] w-[24cqw] -translate-x-1/2 items-center justify-center rounded-[1.8cqw] bg-gradient-to-b from-[#f2f2f2] via-[#c4c4c4] to-[#8e8e8e] shadow-[inset_0_0.4cqw_0_rgba(255,255,255,0.8),inset_0_-0.4cqw_0_rgba(0,0,0,0.18),0_0.8cqw_1.6cqw_rgba(0,0,0,0.35)]">
-            <span className="h-[3cqw] w-[3cqw] rounded-full bg-gradient-to-br from-[#9a9a9a] to-[#e6e6e6] shadow-[inset_0_0.3cqw_0.5cqw_rgba(0,0,0,0.35)]" />
-          </span>
-
           {/* The pass */}
           <div
             role="button"
@@ -300,7 +293,7 @@ export default function HangingIdCard({ className }: { className?: string }) {
             onPointerUp={(event) => release(event, true)}
             onPointerCancel={(event) => release(event, false)}
             onKeyDown={onKeyDown}
-            className="pointer-events-auto relative aspect-[2/3] w-full cursor-grab select-none rounded-[5cqw] outline-none [perspective:1400px] [touch-action:pan-y] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-black active:cursor-grabbing"
+            className="pointer-events-auto relative isolate aspect-[2/3] w-full cursor-grab select-none rounded-[5cqw] outline-none [perspective:1400px] [touch-action:pan-y] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-black active:cursor-grabbing"
           >
             <div
               className="absolute inset-0 [transform-style:preserve-3d]"
@@ -380,6 +373,19 @@ export default function HangingIdCard({ className }: { className?: string }) {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Hardware after the pass and on its own layer, so the card's 3D faces can never paint over it:
+              a ring through the strap's crimp, a short link, and a bulldog clamp biting the card's top edge */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 [transform:translateZ(0)]">
+            <span className="absolute left-1/2 top-[-3cqw] h-[7.5cqw] w-[7.5cqw] -translate-x-1/2 rounded-full border-[1.3cqw] border-[#d4d4d4] shadow-[inset_0_0_0_0.3cqw_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.6)]" />
+            <span className="absolute left-1/2 top-[3.5cqw] h-[6.5cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a7a7a] via-[#f0f0f0] to-[#7a7a7a]" />
+            <span className="absolute left-1/2 top-[9cqw] h-[11cqw] w-[24cqw] -translate-x-1/2 rounded-[1.8cqw] bg-gradient-to-b from-[#f4f4f4] via-[#c6c6c6] to-[#9a9a9a] shadow-[inset_0_0.4cqw_0_rgba(255,255,255,0.85),inset_0_-0.4cqw_0_rgba(0,0,0,0.2),0_1cqw_1.8cqw_rgba(0,0,0,0.4)]">
+              {/* Rivet */}
+              <span className="absolute left-1/2 top-[1.4cqw] h-[2.6cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-br from-[#8e8e8e] to-[#e8e8e8] shadow-[inset_0_0.3cqw_0.5cqw_rgba(0,0,0,0.35)]" />
+              {/* Jaw seam, level with the card's top edge */}
+              <span className="absolute inset-x-[1.2cqw] top-[5cqw] h-[0.5cqw] rounded-full bg-black/35 shadow-[0_0.3cqw_0_rgba(255,255,255,0.5)]" />
+            </span>
           </div>
         </div>
       </div>
