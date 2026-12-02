@@ -80,10 +80,10 @@ function headTags(meta: RouteMeta) {
 function noscript(meta: RouteMeta) {
   const project = meta.project;
   const intro = project
-    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p><p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} — ${esc(site.jobTitle)}</a></p>`
+    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p><p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} - ${esc(site.jobTitle)}</a></p>`
     : `<h1>${esc(site.name)}</h1><p>${esc(site.jobTitle)} · ${esc(site.location.city)}, India</p><p>${esc(portfolio.hero.description1)}</p>`;
   const work = portfolio.projects
-    .map((p) => `<li><a href="${projectPath(p)}">${esc(p.title)}</a> — ${esc(p.description)}</li>`)
+    .map((p) => `<li><a href="${projectPath(p)}">${esc(p.title)}</a> - ${esc(p.description)}</li>`)
     .join('');
   return `${NOSCRIPT_START}<noscript><main style="max-width:44rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui,sans-serif;line-height:1.6;color:#e5e5e5">${intro}<h2>Selected work</h2><ul>${work}</ul><p><a href="mailto:${esc(portfolio.contact.email)}">${esc(portfolio.contact.email)}</a> · <a href="${esc(portfolio.hero.social.github)}">GitHub</a> · <a href="${esc(portfolio.hero.social.linkedin)}">LinkedIn</a></p></main></noscript>${NOSCRIPT_END}`;
 }

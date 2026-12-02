@@ -94,7 +94,7 @@ export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
                 src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
                 onLoad={() => setIframeLoaded(true)}
                 className="w-full h-full border-none"
-                title="Deepender Yadav — Resume"
+                title="Deepender Yadav - Resume"
                 style={{ display: iframeLoaded ? 'block' : 'none' }}
               />
             </div>

@@ -6,6 +6,8 @@ import { navigate } from '../utils/navigation';
 import { useFocusTrap } from '../lib/focus-trap';
 import { useScrollLock } from '../lib/scroll-lock';
 import { projectPath, projectSlug } from '../seo/meta';
+import { canFallBack, projectClips } from '../lib/clips';
+import ProjectCover from './ui/ProjectCover';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -42,21 +44,27 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
      Stored as the clip URL so a stale result can never apply to another project. */
   const [portraitClip, setPortraitClip] = useState<string | null>(null);
 
-  /* Reset inner scroll when hopping between case studies */
+  /* Playlist position, and whether remote clips failed (use the local clip) */
+  const [clipAt, setClipAt] = useState(0);
+  const [fallback, setFallback] = useState(false);
+
+  /* Reset inner scroll and the playlist when hopping between case studies */
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
+    setClipAt(0);
+    setFallback(false);
   }, [slug]);
 
   if (!project) return null;
 
+  const clips = projectClips(project, fallback);
+  const isPlaylist = clips.length > 1;
+  // Modulo keeps the index valid for the one render before the slug reset lands
+  const current = clips.length ? clips[clipAt % clips.length] : null;
+
   const prev = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
-
-  const ghMatch = project.github.match(/github\.com\/([^/]+)\/([^/#?]+)/);
-  const cover = ghMatch
-    ? `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`
-    : null;
 
   return (
     <motion.div
@@ -91,7 +99,7 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
           {/* Identity */}
           <div className="md:col-span-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/40">
-              Project {pad(index + 1)} — {project.category ?? project.tech[0]}
+              Project {pad(index + 1)} - {project.category ?? project.tech[0]}
             </p>
             <h1 className="mt-4 font-display text-[clamp(2.2rem,4.6vw,4.4rem)] font-medium uppercase leading-[0.98] tracking-tight text-gradient">
               {project.title}
@@ -130,35 +138,36 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
           {/* Media + stack */}
           <div className="md:col-span-7">
             <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-white/[0.08] bg-black shadow-[0_32px_90px_rgba(0,0,0,0.55)]">
-              {project.clip ? (
+              {current ? (
                 <video
-                  src={project.clip}
-                  poster={project.poster}
+                  key={current.src}
+                  src={current.src}
+                  poster={current.poster || project.poster}
                   controls
                   autoPlay
                   muted
-                  loop
+                  loop={!isPlaylist}
+                  onEnded={isPlaylist ? () => setClipAt((at) => (at + 1) % clips.length) : undefined}
+                  onError={() => canFallBack(project) && setFallback(true)}
                   playsInline
                   onLoadedMetadata={(event) => {
                     const el = event.currentTarget;
-                    setPortraitClip(el.videoHeight > el.videoWidth ? project.clip ?? null : null);
+                    setPortraitClip(el.videoHeight > el.videoWidth ? current.src : null);
                   }}
                   className={`absolute inset-0 h-full w-full ${
-                    portraitClip === project.clip ? 'object-contain' : 'object-cover'
+                    portraitClip === current.src ? 'object-contain' : 'object-cover'
                   }`}
                 />
-              ) : cover ? (
-                <img
-                  src={cover}
-                  alt={`${project.title} — GitHub repository preview`}
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="font-mono text-xs uppercase tracking-widest text-white/30">
-                    No media available
-                  </span>
-                </div>
+                /* No recorded demo yet: a locally drawn cover instead of GitHub's flaky preview image */
+                <ProjectCover
+                  size="large"
+                  title={project.title}
+                  category={project.category}
+                  tech={project.tech}
+                  github={project.github}
+                  icon={project.icon}
+                />
               )}
             </div>
 

@@ -64,7 +64,7 @@
     {
       "title": "Edge Drop",
       "category": "DESKTOP APP",
-      "description": "A dynamic-island style clipboard shelf that lives on your screen edge — hover to spring it open, then drag text, images, links, and files straight into any app.",
+      "description": "A dynamic-island style clipboard shelf that lives on your screen edge. Hover to spring it open, then drag text, images, links, and files straight into any app.",
       "tech": [
         "Electron",
         "React 19",
@@ -78,6 +78,14 @@
       "showStars": true,
       "clip": "/videos/edge-drop.webm",
       "poster": "/videos/edge-drop.jpg",
+      "clips": [
+        { "src": "https://www.edgedrop.app/assets/open-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/open-v5.webp" },
+        { "src": "https://www.edgedrop.app/assets/copy-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/copy-v5.webp" },
+        { "src": "https://www.edgedrop.app/assets/drag-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/drag-v5.webp" },
+        { "src": "https://www.edgedrop.app/assets/stacks-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/stacks-v5.webp" },
+        { "src": "https://www.edgedrop.app/assets/preview-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/preview-v5.webp" },
+        { "src": "https://www.edgedrop.app/assets/notes-v5.mp4", "poster": "https://www.edgedrop.app/assets/posters/notes-v5.webp" }
+      ],
       "icon": "AppWindow"
     },
     {
@@ -120,7 +128,7 @@
     {
       "title": "CursorViaCam",
       "category": "HCI",
-      "description": "AI-powered head tracking mouse control system for hands-free computer interaction — designed to assist users with motor impairments.",
+      "description": "AI-powered head tracking mouse control system for hands-free computer interaction, designed to assist users with motor impairments.",
       "tech": [
         "Python",
         "PyQt6",
@@ -139,7 +147,7 @@
     {
       "title": "Buddy",
       "category": "MOBILE",
-      "description": "AI text assistant for Android — type /fix, /formal, /reply or any custom trigger at the end of text in any app, and Buddy rewrites it instantly using Gemini.",
+      "description": "AI text assistant for Android. Type /fix, /formal, /reply or any custom trigger at the end of text in any app, and Buddy rewrites it instantly using Gemini.",
       "tech": [
         "Kotlin",
         "Python",

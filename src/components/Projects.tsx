@@ -9,6 +9,8 @@ import { navigate } from '../utils/navigation';
 import { useFocusTrap } from '../lib/focus-trap';
 import { useScrollLock } from '../lib/scroll-lock';
 import { projectPath } from '../seo/meta';
+import { canFallBack, projectClips, type Clip } from '../lib/clips';
+import ProjectCover from './ui/ProjectCover';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -23,8 +25,10 @@ interface ProjectRow {
   live: string;
   clip?: string;
   poster?: string;
+  clips?: Clip[];
   msStore?: string;
   showStars?: boolean;
+  icon?: string;
 }
 
 const ghostPill =
@@ -65,7 +69,7 @@ function GithubStars({ repo, href }: { repo: string; href: string }) {
 }
 
 interface LightboxTarget {
-  src: string;
+  clips: Clip[];
   title: string;
 }
 
@@ -100,7 +104,20 @@ export default function Projects() {
   const [streaming, setStreaming] = useState<ReadonlySet<number>>(new Set());
   const [portrait, setPortrait] = useState<ReadonlySet<number>>(new Set());
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);
+  const [lightboxAt, setLightboxAt] = useState(0);
   const lightboxTrapRef = useFocusTrap<HTMLDivElement>(Boolean(lightbox));
+
+  /* Playlist position per row, and rows whose remote clips failed (use the local clip) */
+  const [clipIndex, setClipIndex] = useState<Readonly<Record<number, number>>>({});
+  const [fallback, setFallback] = useState<ReadonlySet<number>>(new Set());
+
+  const nextClip = (index: number, count: number) =>
+    setClipIndex((prev) => ({ ...prev, [index]: ((prev[index] ?? 0) + 1) % count }));
+
+  const fallBack = (index: number, project: ProjectRow) => {
+    if (!canFallBack(project)) return;
+    setFallback((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
+  };
 
   const markPortrait = (index: number) => {
     setPortrait((prev) => {
@@ -176,7 +193,7 @@ export default function Projects() {
         if (visible && !lightbox) video.play().catch(() => {});
         else video.pause();
       });
-  }, [inView, streaming, portrait, lightbox]);
+  }, [inView, streaming, portrait, lightbox, clipIndex, fallback]);
 
   /* ── Lightbox: escape to close + page scroll lock ─────────────────────── */
   useScrollLock(Boolean(lightbox));
@@ -250,15 +267,15 @@ export default function Projects() {
       {/* ── Work list ──────────────────────────────────────────────────── */}
       <div>
         {projects.map((project, index) => {
-          const clip = project.clip ?? '';
           const poster = project.poster ?? '';
-          const hasClip = Boolean(clip);
-          const ghMatch = project.github.match(/github\.com\/([^/]+)\/([^/#?]+)/);
-          const coverSources = poster
-            ? [poster]
-            : ghMatch
-              ? [`https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`]
-              : [];
+          const clips = projectClips(project, fallback.has(index));
+          const hasClip = clips.length > 0;
+          const isPlaylist = clips.length > 1;
+          const clipAt = hasClip ? (clipIndex[index] ?? 0) % clips.length : 0;
+          const clip = clips[clipAt]?.src ?? '';
+          const clipPoster = clips[clipAt]?.poster || poster || undefined;
+          const advance = isPlaylist ? () => nextClip(index, clips.length) : undefined;
+          const onClipError = () => fallBack(index, project);
 
           return (
             <article key={project.title} className="work-item group relative border-t border-white/[0.08] last:border-b">
@@ -345,14 +362,28 @@ export default function Projects() {
                   data-media-index={index}
                   data-cursor={hasClip ? 'Play demo' : 'View on GitHub'}
                   onClick={() => {
-                    if (hasClip) setLightbox({ src: clip, title: project.title });
+                    if (hasClip) {
+                      setLightboxAt(clipAt);
+                      setLightbox({ clips, title: project.title });
+                    }
                     else window.open(project.github, '_blank', 'noopener,noreferrer');
                   }}
                   aria-label={hasClip ? `Play ${project.title} demo video` : `Open ${project.title} on GitHub`}
                   className="group/media relative col-span-1 block aspect-video w-full cursor-pointer overflow-hidden rounded-2xl border border-white/[0.08] bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40 md:col-span-5"
                 >
                   <div className="absolute inset-0 transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.02]">
-                    <Cover sources={coverSources} alt={`${project.title} — ${project.category ?? project.tech[0]} project preview`} />
+                    {poster ? (
+                      <Cover sources={[poster]} alt={`${project.title} - ${project.category ?? project.tech[0]} project preview`} />
+                    ) : (
+                      /* No recorded demo yet: a locally drawn cover instead of GitHub's flaky preview image */
+                      <ProjectCover
+                        title={project.title}
+                        category={project.category}
+                        tech={project.tech}
+                        github={project.github}
+                        icon={project.icon}
+                      />
+                    )}
 
                     {hasClip && streaming.has(index) && (
                       portrait.has(index) ? (
@@ -360,7 +391,7 @@ export default function Projects() {
                           {/* Blurred self-fill backdrop for vertical footage */}
                           <video
                             src={clip}
-                            poster={poster || undefined}
+                            poster={clipPoster}
                             muted
                             loop
                             playsInline
@@ -376,9 +407,11 @@ export default function Projects() {
                           />
                           <video
                             src={clip}
-                            poster={poster || undefined}
+                            poster={clipPoster}
                             muted
-                            loop
+                            loop={!isPlaylist}
+                            onEnded={advance}
+                            onError={onClipError}
                             playsInline
                             preload="auto"
                             disablePictureInPicture
@@ -392,9 +425,11 @@ export default function Projects() {
                       ) : (
                         <video
                           src={clip}
-                          poster={poster || undefined}
+                          poster={clipPoster}
                           muted
-                          loop
+                          loop={!isPlaylist}
+                          onEnded={advance}
+                          onError={onClipError}
                           playsInline
                           preload="auto"
                           disablePictureInPicture
@@ -445,7 +480,7 @@ export default function Projects() {
             >
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
                 <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/60">
-                  {lightbox.title} — Demo
+                  {lightbox.title} - Demo
                 </p>
                 <button
                   type="button"
@@ -459,10 +494,12 @@ export default function Projects() {
 
               <div className="aspect-video w-full bg-black">
                 <video
-                  key={lightbox.src}
-                  src={lightbox.src}
+                  key={lightbox.clips[lightboxAt]?.src}
+                  src={lightbox.clips[lightboxAt]?.src}
+                  poster={lightbox.clips[lightboxAt]?.poster}
                   controls
                   autoPlay
+                  onEnded={() => setLightboxAt((at) => (at + 1) % lightbox.clips.length)}
                   playsInline
                   className="h-full w-full bg-black"
                 />

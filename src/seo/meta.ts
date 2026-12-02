@@ -79,13 +79,13 @@ export function workMeta(project: Project): RouteMeta {
       ? { src: project.poster, width: 960, height: 540 }
       : { src: site.ogImage, width: 1200, height: 630 };
   return {
-    title: `${project.title} — ${category} | ${site.name}`,
+    title: `${project.title} - ${category} | ${site.name}`,
     description: snippet(project.description),
     canonical: absoluteUrl(projectPath(project)),
     robots: INDEXABLE,
     ogType: 'website',
     image: absoluteUrl(image.src),
-    imageAlt: `${project.title} — ${category} project by ${site.name}`,
+    imageAlt: `${project.title} - ${category} project by ${site.name}`,
     imageWidth: image.width,
     imageHeight: image.height,
     project,

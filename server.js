@@ -67,7 +67,7 @@ app.post('/api/contact', async (req, res) => {
     from: `"Portfolio Contact" <${process.env.SENDER_EMAIL}>`,
     to: process.env.RECEIVER_EMAIL, // your personal email where you receive messages
     replyTo: email,
-    subject: `New Message from ${safeSubjectName} — Portfolio`,
+    subject: `New Message from ${safeSubjectName} - Portfolio`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #1a1a1a; border-bottom: 2px solid #eee; padding-bottom: 12px;">
