@@ -24,7 +24,6 @@ import Testimonials from './components/Testimonials';
 import WorkPage from './components/WorkPage';
 import { EtheralShadow } from './components/ui/etheral-shadow';
 import { Waves } from './components/ui/wave-background';
-import HangingIdCard from './components/HangingIdCard';
 import CursorLabel from './components/ui/CursorLabel';
 import ProximitySidebar, { type ProximitySection } from './components/ui/ProximitySidebar';
 
@@ -180,7 +179,6 @@ export default function App() {
           {workProject && <WorkPage slug={workSlug!} onClose={closeWork} />}
         </AnimatePresence>
 
-        <HangingIdCard />
 
         {/* Left Minimap Proximity Sidebar */}
         <ProximitySidebar

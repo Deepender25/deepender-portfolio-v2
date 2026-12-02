@@ -1,29 +1,169 @@
-import { motion, useMotionValue, useTransform, useSpring } from 'motion/react';
-import { Star } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { isTypingTarget } from '../lib/utils';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import site from '../../site.config.json';
+import portfolioData from '../data/portfolio.json';
+import { cn, isTypingTarget } from '../lib/utils';
+import {
+  isSettled,
+  lanyardParams,
+  restState,
+  stepDriven,
+  stepFree,
+  type LanyardParams,
+  type LanyardState,
+} from '../lib/lanyard-physics';
 
-// Layout constants — must match the card's CSS exactly
-const CARD_TOP = 100;          // absolute top of card within the wrapper (px)
-const HOLE_FROM_CARD_TOP = 21; // distance from card's top edge to the center of the hole
-                                // = 1px border + 16px padding-top + (8px hole-height / 2) from the w-12 h-2 div
-                                // Adjust if you change card padding
+/** Strap anchor sits this far above the layer's top edge, so the strap runs off-screen */
+const ANCHOR_ABOVE = 30;
+/** Card height incl. clip hardware, as a multiple of card width (clip 14cqw + card 150cqw) */
+const HANGER_RATIO = 1.64;
+const STRAP_PRINT = Array.from({ length: 14 }, () => 'Deepender Yadav ✦ ').join('');
+/* Fixed bar widths for the barcode, so it renders the same every time */
+const BARCODE = [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 1, 2, 1, 3, 1, 2, 2, 1, 1, 3, 1, 2, 3, 1, 2, 1, 1, 2, 3, 1];
 
-export default function HangingIdCard() {
-  const cardRef = useRef<HTMLDivElement>(null);
+interface Geometry {
+  anchorX: number;
+  anchorY: number;
+  cardWidth: number;
+  restLen: number;
+}
+
+/**
+ * Desktop: the layer is the whole hero, the pass hangs in the right-hand space.
+ * Mobile: the layer is a block above the hero text, the pass hangs inside it.
+ */
+function measure(width: number, height: number, desktop: boolean): Geometry {
+  if (desktop) {
+    const scale = Math.min(1.1, Math.max(0.8, Math.min(height, 1000) / 900));
+    const cardWidth = 270 * scale;
+    const clipY = 100 * scale;
+    // Right edge lines up with the hero's text panel (48px side padding), clear of the name
+    return { anchorX: width - 48 - cardWidth / 2, anchorY: -ANCHOR_ABOVE, cardWidth, restLen: clipY + ANCHOR_ABOVE };
+  }
+  const clipY = Math.max(84, height * 0.24);
+  const cardWidth = Math.max(120, Math.min(220, (height - clipY - 16) / HANGER_RATIO, width * 0.56));
+  const anchorX = Math.min(width * 0.6, width - 12 - cardWidth / 2);
+  return { anchorX, anchorY: -ANCHOR_ABOVE, cardWidth, restLen: clipY + ANCHOR_ABOVE };
+}
+
+/** Long enough to reach past the anchor at full stretch, so its top end is never seen */
+const strapLengthFor = (g: Geometry) => g.restLen * 1.45 + ANCHOR_ABOVE + 80;
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * The hero's ID pass: hangs from a printed lanyard, swings when dragged
+ * (a small pendulum simulation) and flips over on click, tap, Enter or Space.
+ * Fills its parent; the parent decides where that is on each breakpoint.
+ */
+export default function HangingIdCard({ className }: { className?: string }) {
+  const layerRef = useRef<HTMLDivElement>(null);
+  const strapRef = useRef<HTMLDivElement>(null);
+  const hangerRef = useRef<HTMLDivElement>(null);
   const [flipped, setFlipped] = useState(false);
+  const [cardWidth, setCardWidth] = useState(0);
+  const [reduced, setReduced] = useState(false);
 
-  /* Konami code flips the badge to its secret face */
+  /* Simulation state lives in refs: it changes every frame and never re-renders React */
+  const geo = useRef<Geometry>({ anchorX: 0, anchorY: -ANCHOR_ABOVE, cardWidth: 0, restLen: 200 });
+  const params = useRef<LanyardParams>(lanyardParams(200));
+  const sim = useRef<LanyardState>(restState(200));
+  const raf = useRef(0);
+  const lastFrame = useRef(0);
+  const drag = useRef({ active: false, pointerId: -1, offsetX: 0, offsetY: 0, startX: 0, startY: 0, startTime: 0, moved: 0, theta: 0, len: 0, pressed: false });
+
+  const clipPoint = (s: LanyardState) => ({
+    x: geo.current.anchorX + s.len * Math.sin(s.theta),
+    y: geo.current.anchorY + s.len * Math.cos(s.theta),
+  });
+
+  /* Paint one pose. Transforms only: the strap's bottom end is pinned to the clip */
+  const paint = useCallback((s: LanyardState) => {
+    const strap = strapRef.current;
+    const hanger = hangerRef.current;
+    if (!strap || !hanger) return;
+    const { x, y } = clipPoint(s);
+    const strapWidth = geo.current.cardWidth * 0.11;
+    strap.style.transform = `translate(${x - strapWidth / 2}px, ${y - strapLengthFor(geo.current)}px) rotate(${-s.theta}rad)`;
+    hanger.style.transform = `translate(${x}px, ${y}px) rotate(${-(s.theta + s.tilt)}rad)`;
+    hanger.style.setProperty('--sheen', `${50 + (s.theta + s.tilt) * 90}%`);
+  }, []);
+
+  const tick = useCallback((now: number) => {
+    const frame = lastFrame.current ? (now - lastFrame.current) / 1000 : 1 / 60;
+    lastFrame.current = now;
+    const d = drag.current;
+    sim.current = d.active
+      ? stepDriven(sim.current, params.current, frame, d.theta, d.len)
+      : stepFree(sim.current, params.current, frame);
+    paint(sim.current);
+
+    if (!d.active && isSettled(sim.current, params.current)) {
+      sim.current = restState(params.current.restLen);
+      paint(sim.current);
+      raf.current = 0;
+      lastFrame.current = 0;
+      return;
+    }
+    raf.current = requestAnimationFrame(tick);
+  }, [paint]);
+
+  const wake = useCallback(() => {
+    if (raf.current || prefersReducedMotion()) return;
+    lastFrame.current = 0;
+    raf.current = requestAnimationFrame(tick);
+  }, [tick]);
+
+  /* Size to the layer, paint the rest pose, then swing in on the first frame */
   useEffect(() => {
-    const sequence = [
-      'arrowup', 'arrowup', 'arrowdown', 'arrowdown',
-      'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a',
-    ];
+    const layer = layerRef.current;
+    if (!layer) return;
+    const desktopQuery = window.matchMedia('(min-width: 1280px)');
+    setReduced(prefersReducedMotion());
+
+    const relayout = () => {
+      const next = measure(layer.clientWidth, layer.clientHeight, desktopQuery.matches);
+      geo.current = next;
+      params.current = lanyardParams(next.restLen);
+      if (!raf.current) sim.current = restState(next.restLen);
+      setCardWidth(next.cardWidth);
+      paint(sim.current);
+    };
+    relayout();
+
+    const observer = new ResizeObserver(relayout);
+    observer.observe(layer);
+    desktopQuery.addEventListener('change', relayout);
+
+    let entrance = 0;
+    if (!prefersReducedMotion()) {
+      entrance = requestAnimationFrame(() => {
+        // A gentler kick on phones, where the pass hangs close to the screen edges
+        sim.current = { ...sim.current, omega: desktopQuery.matches ? -2.6 : -1.0, lenVel: 120 };
+        wake();
+      });
+    }
+
+    return () => {
+      observer.disconnect();
+      desktopQuery.removeEventListener('change', relayout);
+      cancelAnimationFrame(entrance);
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+    };
+  }, [paint, wake]);
+
+  /* The strap/hanger depend on the card width, so repaint once React has applied it */
+  useEffect(() => {
+    paint(sim.current);
+  }, [cardWidth, paint]);
+
+  /* Konami code still flips the pass */
+  useEffect(() => {
+    const sequence = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
     let buffer: string[] = [];
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
-      buffer.push(event.key.toLowerCase());
-      buffer = buffer.slice(-sequence.length);
+      buffer = [...buffer, event.key.toLowerCase()].slice(-sequence.length);
       if (buffer.join('|') === sequence.join('|')) {
         setFlipped((prev) => !prev);
         buffer = [];
@@ -33,165 +173,237 @@ export default function HangingIdCard() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Raw drag motion values — framer sets these to 0 when dragSnapToOrigin fires
-  const dragX = useMotionValue(0);
-  const dragY = useMotionValue(0);
+  /* ── Pointer: drag to swing, a short press without movement flips ───── */
+  const pointerInLayer = (event: ReactPointerEvent) => {
+    const rect = layerRef.current!.getBoundingClientRect(); // re-read: the page may scroll mid-drag
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
 
-  // Stretchy retraction physics:
-  // - Low stiffness (65) = weak pull force → slow start, gradual acceleration (rubber band feel)
-  // - High mass (1.8) = heavy card with inertia → sluggish to start, builds momentum
-  // - Low damping (8) = under-damped → overshoots and bounces before settling
-  const springX = useSpring(dragX, { stiffness: 65, damping: 8, mass: 1.8 });
-  const springY = useSpring(dragY, { stiffness: 65, damping: 8, mass: 1.8 });
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const d = drag.current;
+    const point = pointerInLayer(event);
+    const clip = clipPoint(sim.current);
+    Object.assign(d, {
+      pressed: true,
+      active: !prefersReducedMotion(),
+      pointerId: event.pointerId,
+      offsetX: point.x - clip.x,
+      offsetY: point.y - clip.y,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTime: performance.now(),
+      moved: 0,
+      theta: sim.current.theta,
+      len: sim.current.len,
+    });
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* synthetic events have no capturable pointer */
+    }
+    wake();
+  };
 
-  // Subtle tilt based on horizontal drag
-  const rotate = useTransform(springX, [-200, 0, 200], [20, 0, -20]);
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d.pressed || event.pointerId !== d.pointerId) return;
+    d.moved = Math.max(d.moved, Math.hypot(event.clientX - d.startX, event.clientY - d.startY));
+    if (!d.active) return;
+    const point = pointerInLayer(event);
+    const { anchorX, anchorY, restLen, cardWidth } = geo.current;
+    // Keep the clip far enough from the screen edges that the whole pass stays visible
+    const layerLeft = layerRef.current!.getBoundingClientRect().left;
+    const margin = cardWidth * 0.6;
+    const clipX = Math.min(window.innerWidth - layerLeft - margin, Math.max(margin - layerLeft, point.x - d.offsetX));
+    const dx = clipX - anchorX;
+    const dy = Math.max(point.y - d.offsetY - anchorY, restLen * 0.5);
+    d.theta = Math.atan2(dx, dy);
+    d.len = Math.min(restLen * 1.45, Math.max(restLen * 0.7, Math.hypot(dx, dy)));
+  };
 
-  // ─── Lanyard endpoint ────────────────────────────────────────────────────
-  // The anchor (x1, y1) is at the very top-center of the wrapper: (0, 0) in a
-  // child SVG positioned at x="50%" y="0".
-  //
-  // The card hole sits at:
-  //   horizontal: card center  →  springX (relative to wrapper center)
-  //   vertical:   CARD_TOP + HOLE_FROM_CARD_TOP + springY
-  //
-  // Because the inner SVG is placed at x="50%", horizontal is already relative
-  // to the wrapper center, so springX maps directly.
-  const lanyardX2 = springX; // same reference frame — no extra offset needed
-  const lanyardY2 = useTransform(
-    springY,
-    (val) => CARD_TOP + HOLE_FROM_CARD_TOP + val
-  );
+  const release = (event: ReactPointerEvent<HTMLDivElement>, canFlip: boolean) => {
+    const d = drag.current;
+    if (!d.pressed || event.pointerId !== d.pointerId) return;
+    const wasClick = canFlip && d.moved < 6 && performance.now() - d.startTime < 450;
+    d.pressed = false;
+    d.active = false;
+    wake();
+    if (wasClick) setFlipped((prev) => !prev);
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    setFlipped((prev) => !prev);
+  };
+
+  const strapWidth = cardWidth * 0.11;
+  const strapLength = strapLengthFor(geo.current);
+  const { about, contact } = portfolioData;
 
   return (
-    <motion.div
-      initial={{ y: -1000 }}
-      animate={{ y: 0 }}
-      transition={{ type: 'spring', bounce: 0.4, duration: 1.5, delay: 0.2 }}
-      className="absolute top-12 right-32 xl:right-56 w-56 h-[600px] pointer-events-none hidden lg:block z-30"
-      style={{ willChange: 'transform' }}
-    >
-      {/* Subtle idle sway — kept OUTSIDE the drag layer so it doesn't shift
-          the coordinate origin that the lanyard math uses */}
-      <motion.div
-        animate={{ rotate: [-2, 2, -2], y: [0, -12, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ transformOrigin: 'top center', width: '100%', height: '100%', willChange: 'transform' }}
+    <div ref={layerRef} className={cn('pointer-events-none', className)}>
+      {/* ── Lanyard strap: woven band with a repeated print ─────────────── */}
+      <div
+        ref={strapRef}
+        aria-hidden
+        className="absolute left-0 top-0 overflow-hidden rounded-b-[3px] will-change-transform"
+        style={{
+          width: strapWidth,
+          height: strapLength,
+          transformOrigin: '50% 100%',
+          backgroundColor: '#151515',
+          backgroundImage:
+            'repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 3px), linear-gradient(90deg, rgba(0,0,0,0.5), transparent 25%, transparent 75%, rgba(0,0,0,0.5))',
+          boxShadow: 'inset 1.5px 0 0 rgba(255,255,255,0.12), inset -1.5px 0 0 rgba(255,255,255,0.12), 0 10px 30px rgba(0,0,0,0.5)',
+          visibility: cardWidth ? 'visible' : 'hidden',
+        }}
       >
-        {/* ── Lanyard SVG ── drawn BEHIND the card (lower z) ── */}
-        <svg
-          className="absolute top-0 left-0 w-full h-full overflow-visible pointer-events-none z-10"
+        <div
+          className="absolute inset-0 flex items-center justify-center whitespace-nowrap font-mono uppercase text-white/40"
+          style={{ writingMode: 'vertical-rl', fontSize: strapWidth * 0.38, letterSpacing: '0.3em' }}
         >
-          {/* Shift origin to top-center of wrapper so x offsets map to springX */}
-          <svg x="50%" y="0" style={{ overflow: 'visible' }}>
-            <motion.line
-              x1={0}
-              y1={0}
-              x2={lanyardX2}
-              y2={lanyardY2}
-              stroke="rgba(255,255,255,0.25)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </svg>
+          {STRAP_PRINT}
+        </div>
+        {/* Metal crimp closing the strap end */}
+        <span
+          className="absolute inset-x-0 bottom-0 rounded-b-[3px] bg-gradient-to-r from-[#6f6f6f] via-[#ededed] to-[#6f6f6f] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.6)]"
+          style={{ height: strapWidth * 0.7 }}
+        />
+      </div>
 
-        {/* ── Draggable ID Card ── */}
-        <motion.div
-          ref={cardRef}
-          /**
-           * We use dragX / dragY (raw values) as the drag target so that
-           * dragSnapToOrigin resets them to 0. The spring catches up smoothly,
-           * producing the elastic bounce-back effect.
-           *
-           * transformOrigin points to the hole center so rotation looks natural.
-           */
-          style={{
-            x: springX,
-            y: springY,
-            rotate,
-            transformOrigin: `50% ${HOLE_FROM_CARD_TOP}px`,
-            willChange: 'transform'
-          }}
-          drag
-          _dragX={dragX}
-          _dragY={dragY}
-          dragSnapToOrigin
-          dragElastic={0.15}
-          dragConstraints={{ top: -60, bottom: 220, left: -200, right: 200 }}
-          whileDrag={{ cursor: 'grabbing' }}
-          data-cursor="Drag"
-          className="absolute top-[100px] left-0 w-56 glass-pill rounded-2xl p-5 pointer-events-auto cursor-grab flex flex-col items-center gap-4 hover:border-white/[0.15] transition-colors duration-300 z-20 [perspective:900px]"
-        >
-          {/* Flip wrapper — Konami code reveals the secret face */}
+      {/* ── Clip + card, pivoting on the clip ───────────────────────────── */}
+      <div
+        ref={hangerRef}
+        className="absolute left-0 top-0 will-change-transform [container-type:inline-size]"
+        style={{ width: cardWidth, transformOrigin: '0 0', visibility: cardWidth ? 'visible' : 'hidden' }}
+      >
+        {/* Padding, not a margin on the pass: a margin would collapse through and drag the clip down */}
+        <div className="relative -translate-x-1/2 pt-[14cqw]">
+          {/* Ring through the crimp, a short link, and a bulldog clamp gripping the card's top edge */}
+          <span aria-hidden className="absolute left-1/2 top-[-2.5cqw] z-10 h-[7.5cqw] w-[7.5cqw] -translate-x-1/2 rounded-full border-[1.3cqw] border-[#d4d4d4] shadow-[inset_0_0_0_0.3cqw_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.6)]" />
+          <span aria-hidden className="absolute left-1/2 top-[4cqw] z-10 h-[7cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a7a7a] via-[#f0f0f0] to-[#7a7a7a]" />
+          <span aria-hidden className="absolute left-1/2 top-[10cqw] z-10 flex h-[9.5cqw] w-[24cqw] -translate-x-1/2 items-center justify-center rounded-[1.8cqw] bg-gradient-to-b from-[#f2f2f2] via-[#c4c4c4] to-[#8e8e8e] shadow-[inset_0_0.4cqw_0_rgba(255,255,255,0.8),inset_0_-0.4cqw_0_rgba(0,0,0,0.18),0_0.8cqw_1.6cqw_rgba(0,0,0,0.35)]">
+            <span className="h-[3cqw] w-[3cqw] rounded-full bg-gradient-to-br from-[#9a9a9a] to-[#e6e6e6] shadow-[inset_0_0.3cqw_0.5cqw_rgba(0,0,0,0.35)]" />
+          </span>
+
+          {/* The pass */}
           <div
-            className="relative w-full"
-            style={{
-              transformStyle: 'preserve-3d',
-              transform: `rotateY(${flipped ? 180 : 0}deg)`,
-              transition: 'transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
+            role="button"
+            tabIndex={0}
+            aria-label={flipped ? 'ID pass, back side. Press Enter to flip to the front.' : 'ID pass for Deepender Yadav. Press Enter to flip it.'}
+            aria-pressed={flipped}
+            data-cursor="Drag me"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={(event) => release(event, true)}
+            onPointerCancel={(event) => release(event, false)}
+            onKeyDown={onKeyDown}
+            className="pointer-events-auto relative aspect-[2/3] w-full cursor-grab select-none rounded-[5cqw] outline-none [perspective:1400px] [touch-action:pan-y] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-4 focus-visible:ring-offset-black active:cursor-grabbing"
           >
-            {/* Front face */}
-            <div style={{ backfaceVisibility: 'hidden' }} className="flex w-full flex-col items-center gap-4">
-              {/* Card Hole — center of this element is the lanyard attachment point */}
-              <div className="w-12 h-2 rounded-full bg-white/10 shadow-inner mb-2" />
-
-          {/* Profile Image */}
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-white/10 to-white/5 border border-white/20 flex items-center justify-center overflow-hidden relative shadow-[0_0_15px_rgba(255,255,255,0.1)]">
-            <img
-              src="/images/deepender-avatar.jpg"
-              alt="Portrait of Deepender Yadav"
-              decoding="async"
-              className="w-full h-full object-cover object-top rounded-full scale-[1.1] -translate-y-1.5"
-            />
-          </div>
-
-          {/* Name */}
-          <div className="text-center w-full">
-            <h4 className="text-white font-display font-medium text-lg tracking-wide">
-              Deepender Yadav
-            </h4>
-          </div>
-
-          {/* Barcode */}
-          <div className="w-full mt-2 pt-4 border-t border-white/10 flex flex-col items-center gap-2">
-            <div className="flex gap-[2px] h-8 w-full justify-center opacity-40">
-              {[...Array(20)].map((_, i) => (
-                <div
-                  key={i}
-                  className={`bg-white h-full ${
-                    i % 2 === 0 ? 'w-1' : i % 3 === 0 ? 'w-[2px]' : 'w-[3px]'
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="text-[10px] font-mono text-white/30 tracking-widest">
-              ID: DY-2026
-            </p>
-          </div>
-            </div>
-
-            {/* Back face — the secret */}
             <div
-              aria-hidden={!flipped}
+              className="absolute inset-0 [transform-style:preserve-3d]"
               style={{
-                backfaceVisibility: 'hidden',
-                transform: 'rotateY(180deg)',
+                transform: `rotateY(${flipped ? 180 : 0}deg)`,
+                transition: reduced ? 'none' : 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
               }}
-              className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/15 bg-[#0b0b0c]/95 p-5"
             >
-              <Star size={18} className="fill-current text-white" />
-              <p className="font-display text-2xl font-semibold tracking-tight text-gradient">
-                HIRE ME
-              </p>
-              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/40">
-                {'// you found it · dy-2026'}
-              </p>
+              {/* Front */}
+              <div aria-hidden={flipped} className={faceClass}>
+                <PaperFinish />
+                <p className="mt-[10cqw] text-center font-display text-[8.6cqw] font-medium leading-none tracking-[-0.03em] text-[#111]">
+                  {site.name}
+                </p>
+                <div className="relative mx-auto mt-[5cqw] aspect-[4/5] w-[60cqw] overflow-hidden rounded-[2cqw] bg-[#ddd]">
+                  <img
+                    src="/images/deepender-avatar.jpg"
+                    alt="Portrait of Deepender Yadav"
+                    draggable={false}
+                    decoding="async"
+                    className="h-full w-full object-cover object-top contrast-[1.15] grayscale"
+                  />
+                  {/* Print halftone */}
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 opacity-40 mix-blend-multiply"
+                    style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,0.55) 0.7px, transparent 0.9px)', backgroundSize: '3px 3px' }}
+                  />
+                </div>
+                <p className="mt-[5cqw] text-center font-display text-[11.5cqw] font-semibold leading-[0.9] tracking-[-0.04em] text-[#111]">
+                  AI/ML
+                  <br />
+                  Engineer
+                </p>
+                <p className="mt-[3.5cqw] text-center font-mono text-[2.8cqw] uppercase tracking-[0.3em] text-black/45">
+                  {site.location.city}, India
+                </p>
+              </div>
+
+              {/* Back */}
+              <div aria-hidden={!flipped} className={cn(faceClass, '[transform:rotateY(180deg)]')}>
+                <PaperFinish />
+                <div className="flex h-full flex-col px-[8cqw] pb-[7cqw] pt-[10cqw] text-[#111]">
+                  <div className="flex items-baseline justify-between border-b border-black/10 pb-[4cqw]">
+                    <span className="font-display text-[10cqw] font-bold leading-none tracking-[-0.05em]">DY.</span>
+                    <span className="font-mono text-[2.6cqw] uppercase tracking-[0.25em] text-black/45">Pass / 2026</span>
+                  </div>
+
+                  <p className="mt-[5cqw] flex items-center gap-[2cqw] font-display text-[4.6cqw] font-medium">
+                    <span className="h-[2.2cqw] w-[2.2cqw] rounded-full bg-emerald-600 shadow-[0_0_0_1cqw_rgba(5,150,105,0.15)]" />
+                    Open to opportunities
+                  </p>
+
+                  <dl className="mt-[5cqw] flex flex-col gap-[3.6cqw]">
+                    {[
+                      ['Focus', 'LLM agents, RAG pipelines, full-stack web apps'],
+                      ['Education', `${about.education.degree}, ${about.education.university}`],
+                      ['Based in', `${site.location.city}, India`],
+                      ['Contact', contact.email],
+                      ['GitHub', `github.com/${site.alternateName}`],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-black/40">{label}</dt>
+                        <dd className="mt-[0.8cqw] break-words text-[3.7cqw] leading-snug text-black/80">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div className="mt-auto flex items-end justify-between gap-[4cqw]">
+                    <div aria-hidden className="flex h-[9cqw] items-stretch gap-[0.7cqw]">
+                      {BARCODE.map((w, i) => (
+                        <span key={i} className="bg-black/80" style={{ width: `${w * 0.45}cqw` }} />
+                      ))}
+                    </div>
+                    <span className="font-mono text-[2.6cqw] tracking-[0.2em] text-black/45">ID DY-2026</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </motion.div>
-      </motion.div>
-    </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const faceClass =
+  'absolute inset-0 overflow-hidden rounded-[5cqw] bg-[#f3f2ee] [backface-visibility:hidden] shadow-[0_30px_60px_-12px_rgba(0,0,0,0.75),0_12px_24px_-8px_rgba(0,0,0,0.5)]';
+
+/** Paper grain and a moving sheen that follows the swing (--sheen is set per frame) */
+function PaperFinish() {
+  return (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[url('/textures/noise.png')] opacity-[0.18] mix-blend-multiply" />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: 'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.55) 48%, transparent 60%)',
+          backgroundSize: '260% 100%',
+          backgroundPosition: 'var(--sheen, 50%) 0',
+        }}
+      />
+    </>
   );
 }

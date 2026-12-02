@@ -8,6 +8,7 @@ import { ScrambleText } from './ui/ScrambleText';
 import { Magnetic } from './ui/Magnetic';
 import { SocialPreviewDock } from './ui/SocialPreviewDock';
 import { navigate } from '../utils/navigation';
+import HangingIdCard from './HangingIdCard';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -110,8 +111,11 @@ export default function Hero() {
   }, { scope: container });
 
   return (
-    <section id="hero" ref={container} className="min-h-screen flex items-center pt-32 px-6 md:px-12 max-w-7xl mx-auto relative">
-      <div className="w-full relative z-10 flex flex-col gap-12">
+    <section id="hero" ref={container} className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 md:px-12 xl:flex-row xl:items-center xl:pt-32">
+      {/* ID pass: its own block above the text on mobile, hanging over the right of the hero on wide screens */}
+      <HangingIdCard className="relative z-20 -mx-6 h-[clamp(320px,54svh,460px)] shrink-0 md:-mx-12 xl:absolute xl:inset-0 xl:mx-0 xl:h-auto" />
+
+      <div className="w-full relative z-10 flex flex-col gap-12 pb-16 xl:pb-0">
 
         {/* Top Section: Heading & Buttons (Left) */}
         <div className="flex flex-col lg:flex-row justify-between items-start gap-12">
