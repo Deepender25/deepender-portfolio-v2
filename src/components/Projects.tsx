@@ -363,11 +363,16 @@ export default function Projects() {
                         Microsoft Store
                       </a>
                     )}
-                    {project.demo && (
+                    {/* Any project with footage: its full demo if it has one, otherwise its clip */}
+                    {hasClip && (
                       <button
                         type="button"
                         onClick={openPlayer}
-                        className="flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[11px] uppercase tracking-wider font-medium text-black transition-all duration-300 hover:bg-white/90 hover:scale-[1.03] active:scale-95"
+                        className={
+                          project.live !== '#'
+                            ? ghostPill
+                            : 'flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[11px] uppercase tracking-wider font-medium text-black transition-all duration-300 hover:bg-white/90 hover:scale-[1.03] active:scale-95'
+                        }
                       >
                         <Play size={12} className="fill-current" />
                         Watch Demo
