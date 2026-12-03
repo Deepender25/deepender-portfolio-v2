@@ -2,8 +2,8 @@
   "hero": {
     "titleLine1": "Deepender",
     "titleLine2": "Yadav.",
-    "description1": "Crafting production-grade machine learning pipelines, agentic LLM systems, and full-stack web applications.",
-    "description2": "I specialize in bridging the gap between complex AI models and intuitive user experiences. Currently pursuing my B.Tech in Computer Science & Engineering (AI/ML) at Gurugram University, I am passionate about building scalable solutions that solve real-world problems.",
+    "description1": "AI engineer building voice agents, grounded LLM systems and the products around them.",
+    "description2": "From real-time voice agents that speak Hindi, English and Hinglish to retrieval systems that answer only from verified sources, I take ideas from first prototype to a shipped product, including a desktop app on the Microsoft Store.",
     "social": {
       "github": "https://github.com/Deepender25",
       "linkedin": "https://www.linkedin.com/in/deepender25/",
@@ -12,12 +12,14 @@
   },
   "about": {
     "paragraphs": [
-      "Currently pursuing my B.Tech in Computer Science & Engineering (AI/ML) at Gurugram University (CGPA: 8.5/10). My focus lies at the intersection of machine learning and full-stack development.",
-      "I specialize in building agentic LLM pipelines, RAG systems, and robust web applications. Whether it's optimizing multi-step reasoning tasks or engineering hands-free HCI systems, I thrive on solving complex technical challenges."
+      "I work where applied AI meets product engineering: agents that hold real conversations, answer from real sources and ship as products people use.",
+      "Wicky introduces people and joins the call by voice. Clara runs customer support in Hindi, English and Hinglish, answering only from official data. Voice Tutor teaches students from their own notes.",
+      "Across all of them I focus on trust: grounded answers, streaming voice you can interrupt, and tests that measure what matters. And I ship full products end to end, like Edge Drop on the Microsoft Store."
     ],
     "education": {
       "degree": "B.Tech CS & Eng (AI/ML)",
       "university": "Gurugram University",
+      "grade": "CGPA 8.5/10",
       "duration": "2023 – 2027"
     },
     "certifications": [
@@ -134,6 +136,30 @@
       "demo": {
         "src": "/videos/wicky/master.m3u8",
         "poster": "/videos/wicky-demo.jpg"
+      }
+    },
+    {
+      "title": "Clara",
+      "category": "AI SUPPORT AGENT",
+      "description": "An AI voice and chat support agent for Samsung customers in India. She speaks Hindi, English and Hinglish, and answers only from official manuals, part prices and service-center data.",
+      "tech": [
+        "Claude",
+        "Gemini Live",
+        "ElevenLabs",
+        "Python",
+        "FastAPI",
+        "Postgres",
+        "pgvector",
+        "React"
+      ],
+      "github": "#",
+      "live": "#",
+      "clip": "/videos/clara.webm",
+      "poster": "/videos/clara.jpg",
+      "ogImage": "/videos/clara-og.jpg",
+      "demo": {
+        "src": "/videos/clara/master.m3u8",
+        "poster": "/videos/clara-demo.jpg"
       }
     },
     {
@@ -326,60 +352,82 @@
         "Python",
         "TypeScript",
         "JavaScript",
+        "Kotlin",
         "SQL"
       ],
       "className": "md:col-span-4"
     },
     {
-      "title": "AI / ML",
+      "title": "AI Engineering",
       "skills": [
-        "Machine Learning",
-        "LLMs",
+        "LLM Agents",
+        "Tool Calling",
         "RAG",
+        "Hybrid Search",
+        "Real-time Voice AI",
         "Prompt Engineering",
-        "LangChain",
-        "Hugging Face",
-        "PyTorch",
-        "Scikit-learn",
-        "Computer Vision"
+        "LLM Evaluation",
+        "LangChain"
       ],
       "className": "md:col-span-8"
     },
     {
+      "title": "Models & ML",
+      "skills": [
+        "Claude",
+        "Gemini",
+        "ElevenLabs",
+        "Whisper",
+        "Hugging Face",
+        "PyTorch",
+        "Scikit-learn",
+        "OpenCV",
+        "MediaPipe"
+      ],
+      "className": "md:col-span-5"
+    },
+    {
       "title": "Web & Backend",
       "skills": [
+        "React",
         "Next.js",
-        "React.js",
         "FastAPI",
         "Flask",
-        "REST API",
-        "Tailwind CSS",
-        "Serverless"
+        "Express.js",
+        "WebSockets",
+        "REST APIs",
+        "OAuth 2.0",
+        "Tailwind CSS"
       ],
       "className": "md:col-span-7"
     },
     {
-      "title": "Databases & Cloud",
+      "title": "Data & Cloud",
       "skills": [
         "PostgreSQL",
+        "pgvector",
+        "LanceDB",
         "ChromaDB",
         "Supabase",
+        "Docker",
         "Vercel"
       ],
       "className": "md:col-span-5"
     },
     {
-      "title": "Tools & Practices",
+      "title": "Apps & Tooling",
       "skills": [
-        "Git",
-        "Docker",
-        "CI/CD",
-        "JWT",
-        "OAuth 2.0",
+        "Electron",
+        "Jetpack Compose",
+        "Playwright",
+        "FFmpeg",
         "Web Scraping",
+        "Git",
+        "GitHub Actions",
+        "pytest",
         "Linux"
       ],
-      "className": "md:col-span-12"
+      "className": "md:col-span-7"
     }
   ],
   "contact": {

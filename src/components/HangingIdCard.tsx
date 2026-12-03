@@ -310,7 +310,6 @@ export default function HangingIdCard({ className }: { className?: string }) {
                 <div className="relative flex h-full flex-col px-[7cqw] pb-[6.5cqw] pt-[11cqw]">
                   <div className="flex items-baseline justify-between">
                     <span className="font-display text-[6.4cqw] font-semibold leading-none tracking-[-0.05em] text-white">DY.</span>
-                    <span className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-white/40">Pass / 2026</span>
                   </div>
 
                   <div className="relative mt-[4.5cqw] aspect-square w-full overflow-hidden rounded-[3.5cqw] border border-white/[0.1] bg-white/[0.03]">
@@ -330,13 +329,9 @@ export default function HangingIdCard({ className }: { className?: string }) {
                   </p>
                   <p className="mt-[1.6cqw] text-[3.9cqw] font-light text-white/60">AI/ML Engineer</p>
 
-                  <div className="mt-auto flex items-center justify-between border-t border-white/[0.08] pt-[3.5cqw]">
+                  <div className="mt-auto border-t border-white/[0.08] pt-[3.5cqw]">
                     <span className="font-mono text-[2.4cqw] uppercase tracking-[0.25em] text-white/40">
                       {site.location.city}, India
-                    </span>
-                    <span className="flex items-center gap-[1.4cqw] font-mono text-[2.4cqw] uppercase tracking-[0.2em] text-white/50">
-                      <span className="h-[1.6cqw] w-[1.6cqw] rounded-full bg-emerald-400 shadow-[0_0_0_0.8cqw_rgba(52,211,153,0.15)]" />
-                      Available
                     </span>
                   </div>
                 </div>
@@ -348,12 +343,11 @@ export default function HangingIdCard({ className }: { className?: string }) {
                 <div className="relative flex h-full flex-col px-[7cqw] pb-[6.5cqw] pt-[11cqw] text-white">
                   <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-[3.5cqw]">
                     <span className="font-display text-[6.4cqw] font-semibold leading-none tracking-[-0.05em]">DY.</span>
-                    <span className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-white/40">Pass / 2026</span>
                   </div>
 
                   <p className="mt-[4.5cqw] flex items-center gap-[2cqw] font-display text-[4.4cqw] font-medium">
                     <span className="h-[2cqw] w-[2cqw] rounded-full bg-emerald-400 shadow-[0_0_0_1cqw_rgba(52,211,153,0.15)]" />
-                    Open to opportunities
+                    Open to network
                   </p>
 
                   <dl className="mt-[4.5cqw] flex flex-col gap-[3.2cqw]">

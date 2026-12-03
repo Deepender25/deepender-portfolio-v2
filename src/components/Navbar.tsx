@@ -30,10 +30,10 @@ export default function Navbar() {
   const activeSection = spied && spied !== 'hero' ? spied : null;
 
   const navLinks = [
+    { name: 'Projects', path: '/projects', id: 'projects' },
+    { name: 'Experience', path: '/experience', id: 'experience' },
     { name: 'About', path: '/about', id: 'about' },
     { name: 'Skills', path: '/skills', id: 'skills' },
-    { name: 'Experience', path: '/experience', id: 'experience' },
-    { name: 'Projects', path: '/projects', id: 'projects' },
   ];
 
   const linkClass = (id?: string) =>

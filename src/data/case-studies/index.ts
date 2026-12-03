@@ -3,6 +3,7 @@ import aiNewsAutomation from './ai-news-automation';
 import attendSight from './attend-sight';
 import buddy from './buddy';
 import campusConnect from './campus-connect';
+import clara from './clara';
 import cursorviacam from './cursorviacam';
 import edgeDrop from './edge-drop';
 import presenta from './presenta';
@@ -18,6 +19,7 @@ export * from './types';
 export const caseStudies: Record<string, CaseStudy> = {
   'edge-drop': edgeDrop,
   wicky,
+  clara,
   'campus-connect-ai': campusConnect,
   'voice-tutor': voiceTutor,
   'readme-architect-ai': readmeArchitectAi,

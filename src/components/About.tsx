@@ -53,7 +53,7 @@ export default function About() {
       {/* ── Standard Section Header ───────────────────────────────────── */}
       <div className="mb-10 md:mb-12 about-header">
         <p className="text-sm font-mono uppercase tracking-[0.2em] text-white/40 mb-2" aria-hidden="true">
-          01 // About
+          03 // About
         </p>
         <h2 className="text-4xl md:text-5xl font-display font-medium tracking-tight text-gradient">
           Bridging AI &amp; UX
@@ -64,9 +64,17 @@ export default function About() {
         
         {/* ── Top Left: Bio ──────────────────────────────────────── */}
         <div className="lg:col-span-7 glass-panel p-8 md:p-10 rounded-3xl about-card flex flex-col justify-center">
-          <div className="space-y-8 text-white/80 font-light leading-[1.8] text-lg md:text-xl lg:text-[22px]">
+          {/* A lead sentence, then the detail at a quieter size */}
+          <div className="space-y-5">
             {portfolioData.about.paragraphs.map((para, i) => (
-              <p key={i} className="about-para">
+              <p
+                key={i}
+                className={
+                  i === 0
+                    ? 'about-para font-display text-2xl font-normal leading-snug tracking-tight text-white/90 md:text-[1.75rem]'
+                    : 'about-para text-base font-light leading-relaxed text-white/60 md:text-lg'
+                }
+              >
                 {para}
               </p>
             ))}
@@ -123,8 +131,15 @@ export default function About() {
             <p className="text-white/70 leading-relaxed text-lg mb-2">
               {portfolioData.about.education.university}
             </p>
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-mono text-white/50 tracking-wider">
-              {portfolioData.about.education.duration}
+            <div className="flex flex-wrap gap-2 md:justify-end">
+              {[portfolioData.about.education.grade, portfolioData.about.education.duration].filter(Boolean).map((chip) => (
+                <span
+                  key={chip}
+                  className="inline-flex items-center px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-mono text-white/50 tracking-wider"
+                >
+                  {chip}
+                </span>
+              ))}
             </div>
           </div>
         </div>

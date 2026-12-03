@@ -249,13 +249,15 @@ export default function Projects() {
     { scope: container },
   );
 
+  // Pulled up into the section gap, just far enough that the "01 // Selected work" label sits right
+  // below the fold on wide screens: it comes into view as soon as the visitor starts scrolling.
   return (
-    <section id="projects" ref={container} className="relative z-10 w-full">
+    <section id="projects" ref={container} className="relative z-10 -mt-8 w-full xl:-mt-16">
       {/* ── Section header ─────────────────────────────────────────────── */}
-      <div className="px-6 md:px-12 max-w-7xl mx-auto pt-[6vh] pb-[8vh]">
+      <div className="px-6 md:px-12 max-w-7xl mx-auto pb-[8vh]">
         <div className="work-header">
           <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-4">
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/40" aria-hidden="true">04 // Selected work</span>
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/40" aria-hidden="true">01 // Selected work</span>
           </div>
 
           <h2 className="mt-10 font-display uppercase font-light leading-[0.92] tracking-[-0.04em] text-[clamp(2.8rem,9vw,9rem)] text-white">

@@ -29,10 +29,10 @@ import ProximitySidebar, { type ProximitySection } from './components/ui/Proximi
 
 const portfolioSections: ProximitySection[] = [
   { id: 'hero', label: 'Overview', kind: 'title', level: 1 },
+  { id: 'projects', label: 'Selected Work', kind: 'subtitle', level: 2 },
+  { id: 'experience', label: 'Experience', kind: 'section', level: 3 },
   { id: 'about', label: 'About', kind: 'subtitle', level: 2 },
   { id: 'skills', label: 'Skills', kind: 'section', level: 3 },
-  { id: 'experience', label: 'Experience', kind: 'section', level: 3 },
-  { id: 'projects', label: 'Selected Work', kind: 'subtitle', level: 2 },
   { id: 'contact', label: 'Contact', kind: 'subtitle', level: 2 },
 ];
 
@@ -222,10 +222,10 @@ export default function App() {
         <Navbar />
         <main className="relative z-10 flex flex-col gap-16 md:gap-24">
           <Hero />
+          <Projects />
+          <Experience />
           <About />
           <Skills />
-          <Experience />
-          <Projects />
           <Testimonials />
           <Contact />
         </main>

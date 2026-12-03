@@ -8,7 +8,7 @@ export default function Experience() {
     <section id="experience" ref={container} className="px-6 md:px-12 max-w-7xl mx-auto w-full relative z-40">
       <div className="exp-container-wrapper">
         <div className="mb-12">
-          <p className="exp-label text-sm font-mono uppercase tracking-[0.2em] text-white/40 mb-2" aria-hidden="true">03 // Experience</p>
+          <p className="exp-label text-sm font-mono uppercase tracking-[0.2em] text-white/40 mb-2" aria-hidden="true">02 // Experience</p>
           <h2 className="exp-heading text-4xl font-display font-medium tracking-tight text-gradient">Professional Journey</h2>
         </div>
         
