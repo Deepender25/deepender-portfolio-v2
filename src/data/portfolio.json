@@ -158,6 +158,30 @@
       "githubLabel": "Project overview"
     },
     {
+      "title": "Voice Tutor",
+      "category": "AI TUTOR",
+      "description": "A live voice tutor for your own study material. It teaches your PDFs part by part, names the page for every answer, quizzes you with hints and reads the live web when your notes fall short.",
+      "tech": [
+        "Gemini Live",
+        "Python",
+        "FastAPI",
+        "WebSockets",
+        "LanceDB",
+        "Next.js",
+        "TypeScript",
+        "TinyFish"
+      ],
+      "github": "https://github.com/Deepender25/121-tutor",
+      "live": "#",
+      "clip": "/videos/voice-tutor.webm",
+      "poster": "/videos/voice-tutor.jpg",
+      "ogImage": "/videos/voice-tutor-og.jpg",
+      "demo": {
+        "src": "/videos/voice-tutor/master.m3u8",
+        "poster": "/videos/voice-tutor-demo.jpg"
+      }
+    },
+    {
       "title": "Readme Architect AI",
       "category": "SAAS",
       "description": "SaaS app generating professional GitHub READMEs with Google Gemini AI. Shipped GitHub OAuth, private repo support, JWT auth, dynamic sitemap, and Google Analytics.",

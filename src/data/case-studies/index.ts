@@ -9,6 +9,7 @@ import presenta from './presenta';
 import readmeArchitectAi from './readme-architect-ai';
 import subGen from './sub-gen';
 import videoToShorts from './video-to-shorts';
+import voiceTutor from './voice-tutor';
 import wicky from './wicky';
 
 export * from './types';
@@ -18,6 +19,7 @@ export const caseStudies: Record<string, CaseStudy> = {
   'edge-drop': edgeDrop,
   wicky,
   'campus-connect-ai': campusConnect,
+  'voice-tutor': voiceTutor,
   'readme-architect-ai': readmeArchitectAi,
   cursorviacam,
   buddy,

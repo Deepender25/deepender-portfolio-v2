@@ -14,8 +14,8 @@ import {
 
 /** Strap anchor sits this far above the layer's top edge, so the strap runs off-screen */
 const ANCHOR_ABOVE = 30;
-/** Card height incl. clip hardware, as a multiple of card width (clip 14cqw + card 150cqw) */
-const HANGER_RATIO = 1.64;
+/** Card height incl. the strap loop above it, as a multiple of card width (loop 7cqw + card 150cqw) */
+const HANGER_RATIO = 1.57;
 const STRAP_PRINT = Array.from({ length: 14 }, () => 'Deepender Yadav ✦ ').join('');
 /* Fixed bar widths for the barcode, so it renders the same every time */
 const BARCODE = [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 1, 2, 1, 3, 1, 2, 2, 1, 1, 3, 1, 2, 3, 1, 2, 1, 1, 2, 3, 1];
@@ -34,7 +34,7 @@ interface Geometry {
 function measure(width: number, height: number, desktop: boolean): Geometry {
   if (desktop) {
     const scale = Math.min(1.1, Math.max(0.8, Math.min(height, 1000) / 900));
-    const cardWidth = 270 * scale;
+    const cardWidth = 250 * scale;
     const clipY = 100 * scale;
     // Right edge lines up with the hero's text panel (48px side padding), clear of the name
     return { anchorX: width - 48 - cardWidth / 2, anchorY: -ANCHOR_ABOVE, cardWidth, restLen: clipY + ANCHOR_ABOVE };
@@ -113,6 +113,14 @@ export default function HangingIdCard({ className }: { className?: string }) {
     raf.current = requestAnimationFrame(tick);
   }, [tick]);
 
+  /* Flip the pass, with a small swing as if turned by hand */
+  const flip = useCallback(() => {
+    setFlipped((prev) => !prev);
+    if (prefersReducedMotion()) return;
+    sim.current = { ...sim.current, tiltVel: sim.current.tiltVel + 2.4, omega: sim.current.omega + 0.5 };
+    wake();
+  }, [wake]);
+
   /* Size to the layer, paint the rest pose, then swing in on the first frame */
   useEffect(() => {
     const layer = layerRef.current;
@@ -165,13 +173,13 @@ export default function HangingIdCard({ className }: { className?: string }) {
       if (isTypingTarget(event.target)) return;
       buffer = [...buffer, event.key.toLowerCase()].slice(-sequence.length);
       if (buffer.join('|') === sequence.join('|')) {
-        setFlipped((prev) => !prev);
+        flip();
         buffer = [];
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [flip]);
 
   /* ── Pointer: drag to swing, a short press without movement flips ───── */
   const pointerInLayer = (event: ReactPointerEvent) => {
@@ -229,13 +237,13 @@ export default function HangingIdCard({ className }: { className?: string }) {
     d.pressed = false;
     d.active = false;
     wake();
-    if (wasClick) setFlipped((prev) => !prev);
+    if (wasClick) flip();
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    setFlipped((prev) => !prev);
+    flip();
   };
 
   const strapWidth = cardWidth * 0.11;
@@ -248,7 +256,7 @@ export default function HangingIdCard({ className }: { className?: string }) {
       <div
         ref={strapRef}
         aria-hidden
-        className="absolute left-0 top-0 overflow-hidden rounded-b-[3px] will-change-transform"
+        className="absolute left-0 top-0 overflow-hidden will-change-transform"
         style={{
           width: strapWidth,
           height: strapLength,
@@ -266,11 +274,6 @@ export default function HangingIdCard({ className }: { className?: string }) {
         >
           {STRAP_PRINT}
         </div>
-        {/* Metal crimp closing the strap end */}
-        <span
-          className="absolute inset-x-0 bottom-0 rounded-b-[3px] bg-gradient-to-r from-[#6f6f6f] via-[#ededed] to-[#6f6f6f] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.6)]"
-          style={{ height: strapWidth * 0.7 }}
-        />
       </div>
 
       {/* ── Clip + card, pivoting on the clip ───────────────────────────── */}
@@ -280,14 +283,13 @@ export default function HangingIdCard({ className }: { className?: string }) {
         style={{ width: cardWidth, transformOrigin: '0 0', visibility: cardWidth ? 'visible' : 'hidden' }}
       >
         {/* Padding, not a margin on the pass: a margin would collapse through and drag the clip down */}
-        <div className="relative -translate-x-1/2 pt-[14cqw]">
+        <div className="relative -translate-x-1/2 pt-[7cqw]">
           {/* The pass */}
           <div
             role="button"
             tabIndex={0}
             aria-label={flipped ? 'ID pass, back side. Press Enter to flip to the front.' : 'ID pass for Deepender Yadav. Press Enter to flip it.'}
             aria-pressed={flipped}
-            data-cursor="Drag me"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={(event) => release(event, true)}
@@ -304,50 +306,57 @@ export default function HangingIdCard({ className }: { className?: string }) {
             >
               {/* Front */}
               <div aria-hidden={flipped} className={faceClass}>
-                <PaperFinish />
-                <p className="mt-[10cqw] text-center font-display text-[8.6cqw] font-medium leading-none tracking-[-0.03em] text-[#111]">
-                  {site.name}
-                </p>
-                <div className="relative mx-auto mt-[5cqw] aspect-[4/5] w-[60cqw] overflow-hidden rounded-[2cqw] bg-[#ddd]">
-                  <img
-                    src="/images/deepender-avatar.jpg"
-                    alt="Portrait of Deepender Yadav"
-                    draggable={false}
-                    decoding="async"
-                    className="h-full w-full object-cover object-top contrast-[1.15] grayscale"
-                  />
-                  {/* Print halftone */}
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 opacity-40 mix-blend-multiply"
-                    style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,0.55) 0.7px, transparent 0.9px)', backgroundSize: '3px 3px' }}
-                  />
+                <GlassFinish />
+                <div className="relative flex h-full flex-col px-[7cqw] pb-[6.5cqw] pt-[11cqw]">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display text-[6.4cqw] font-semibold leading-none tracking-[-0.05em] text-white">DY.</span>
+                    <span className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-white/40">Pass / 2026</span>
+                  </div>
+
+                  <div className="relative mt-[4.5cqw] aspect-square w-full overflow-hidden rounded-[3.5cqw] border border-white/[0.1] bg-white/[0.03]">
+                    <img
+                      src="/images/deepender-avatar.jpg"
+                      alt="Portrait of Deepender Yadav"
+                      draggable={false}
+                      decoding="async"
+                      className="h-full w-full object-cover object-top contrast-[1.1] grayscale"
+                    />
+                    {/* Soft fade into the card at the bottom of the photo */}
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
+                  </div>
+
+                  <p className="mt-[5cqw] font-display text-[8.2cqw] font-medium leading-[1.02] tracking-[-0.03em] text-white">
+                    {site.name}
+                  </p>
+                  <p className="mt-[1.6cqw] text-[3.9cqw] font-light text-white/60">AI/ML Engineer</p>
+
+                  <div className="mt-auto flex items-center justify-between border-t border-white/[0.08] pt-[3.5cqw]">
+                    <span className="font-mono text-[2.4cqw] uppercase tracking-[0.25em] text-white/40">
+                      {site.location.city}, India
+                    </span>
+                    <span className="flex items-center gap-[1.4cqw] font-mono text-[2.4cqw] uppercase tracking-[0.2em] text-white/50">
+                      <span className="h-[1.6cqw] w-[1.6cqw] rounded-full bg-emerald-400 shadow-[0_0_0_0.8cqw_rgba(52,211,153,0.15)]" />
+                      Available
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-[5cqw] text-center font-display text-[11.5cqw] font-semibold leading-[0.9] tracking-[-0.04em] text-[#111]">
-                  AI/ML
-                  <br />
-                  Engineer
-                </p>
-                <p className="mt-[3.5cqw] text-center font-mono text-[2.8cqw] uppercase tracking-[0.3em] text-black/45">
-                  {site.location.city}, India
-                </p>
               </div>
 
               {/* Back */}
               <div aria-hidden={!flipped} className={cn(faceClass, '[transform:rotateY(180deg)]')}>
-                <PaperFinish />
-                <div className="flex h-full flex-col px-[8cqw] pb-[7cqw] pt-[10cqw] text-[#111]">
-                  <div className="flex items-baseline justify-between border-b border-black/10 pb-[4cqw]">
-                    <span className="font-display text-[10cqw] font-bold leading-none tracking-[-0.05em]">DY.</span>
-                    <span className="font-mono text-[2.6cqw] uppercase tracking-[0.25em] text-black/45">Pass / 2026</span>
+                <GlassFinish />
+                <div className="relative flex h-full flex-col px-[7cqw] pb-[6.5cqw] pt-[11cqw] text-white">
+                  <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-[3.5cqw]">
+                    <span className="font-display text-[6.4cqw] font-semibold leading-none tracking-[-0.05em]">DY.</span>
+                    <span className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-white/40">Pass / 2026</span>
                   </div>
 
-                  <p className="mt-[5cqw] flex items-center gap-[2cqw] font-display text-[4.6cqw] font-medium">
-                    <span className="h-[2.2cqw] w-[2.2cqw] rounded-full bg-emerald-600 shadow-[0_0_0_1cqw_rgba(5,150,105,0.15)]" />
+                  <p className="mt-[4.5cqw] flex items-center gap-[2cqw] font-display text-[4.4cqw] font-medium">
+                    <span className="h-[2cqw] w-[2cqw] rounded-full bg-emerald-400 shadow-[0_0_0_1cqw_rgba(52,211,153,0.15)]" />
                     Open to opportunities
                   </p>
 
-                  <dl className="mt-[5cqw] flex flex-col gap-[3.6cqw]">
+                  <dl className="mt-[4.5cqw] flex flex-col gap-[3.2cqw]">
                     {[
                       ['Focus', 'LLM agents, RAG pipelines, full-stack web apps'],
                       ['Education', `${about.education.degree}, ${about.education.university}`],
@@ -356,36 +365,53 @@ export default function HangingIdCard({ className }: { className?: string }) {
                       ['GitHub', `github.com/${site.alternateName}`],
                     ].map(([label, value]) => (
                       <div key={label}>
-                        <dt className="font-mono text-[2.5cqw] uppercase tracking-[0.25em] text-black/40">{label}</dt>
-                        <dd className="mt-[0.8cqw] break-words text-[3.7cqw] leading-snug text-black/80">{value}</dd>
+                        <dt className="font-mono text-[2.4cqw] uppercase tracking-[0.25em] text-white/35">{label}</dt>
+                        <dd className="mt-[0.8cqw] break-words text-[3.6cqw] leading-snug text-white/80">{value}</dd>
                       </div>
                     ))}
                   </dl>
 
-                  <div className="mt-auto flex items-end justify-between gap-[4cqw]">
-                    <div aria-hidden className="flex h-[9cqw] items-stretch gap-[0.7cqw]">
+                  <div className="mt-auto flex items-end justify-between gap-[4cqw] border-t border-white/[0.08] pt-[3.5cqw]">
+                    <div aria-hidden className="flex h-[7cqw] items-stretch gap-[0.7cqw]">
                       {BARCODE.map((w, i) => (
-                        <span key={i} className="bg-black/80" style={{ width: `${w * 0.45}cqw` }} />
+                        <span key={i} className="bg-white/60" style={{ width: `${w * 0.4}cqw` }} />
                       ))}
                     </div>
-                    <span className="font-mono text-[2.6cqw] tracking-[0.2em] text-black/45">ID DY-2026</span>
+                    <span className="font-mono text-[2.4cqw] tracking-[0.2em] text-white/40">ID DY-2026</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Hardware after the pass and on its own layer, so the card's 3D faces can never paint over it:
-              a ring through the strap's crimp, a short link, and a bulldog clamp biting the card's top edge */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 [transform:translateZ(0)]">
-            <span className="absolute left-1/2 top-[-3cqw] h-[7.5cqw] w-[7.5cqw] -translate-x-1/2 rounded-full border-[1.3cqw] border-[#d4d4d4] shadow-[inset_0_0_0_0.3cqw_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.6)]" />
-            <span className="absolute left-1/2 top-[3.5cqw] h-[6.5cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#7a7a7a] via-[#f0f0f0] to-[#7a7a7a]" />
-            <span className="absolute left-1/2 top-[9cqw] h-[11cqw] w-[24cqw] -translate-x-1/2 rounded-[1.8cqw] bg-gradient-to-b from-[#f4f4f4] via-[#c6c6c6] to-[#9a9a9a] shadow-[inset_0_0.4cqw_0_rgba(255,255,255,0.85),inset_0_-0.4cqw_0_rgba(0,0,0,0.2),0_1cqw_1.8cqw_rgba(0,0,0,0.4)]">
-              {/* Rivet */}
-              <span className="absolute left-1/2 top-[1.4cqw] h-[2.6cqw] w-[2.6cqw] -translate-x-1/2 rounded-full bg-gradient-to-br from-[#8e8e8e] to-[#e8e8e8] shadow-[inset_0_0.3cqw_0.5cqw_rgba(0,0,0,0.35)]" />
-              {/* Jaw seam, level with the card's top edge */}
-              <span className="absolute inset-x-[1.2cqw] top-[5cqw] h-[0.5cqw] rounded-full bg-black/35 shadow-[0_0.3cqw_0_rgba(255,255,255,0.5)]" />
+          {/* The strap loops through a slot punched in the card. Drawn after the pass, on its own
+              layer, so the card's 3D faces can never paint over it. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 [perspective:1400px] [transform:translateZ(0)]">
+            {/* Turns with the card, so the loop twists edge-on halfway through a flip */}
+            <div
+              className="absolute inset-x-0 top-0"
+              style={{
+                transform: `rotateY(${flipped ? 180 : 0}deg)`,
+                transition: reduced ? 'none' : 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+            {/* Slot: a pill-shaped hole showing the dark behind the card */}
+            <span className="absolute left-1/2 top-[10cqw] h-[3cqw] w-[16cqw] -translate-x-1/2 rounded-full bg-[#030303] shadow-[inset_0_0.5cqw_0.8cqw_rgba(0,0,0,0.9),0_0.3cqw_0_rgba(255,255,255,0.08)]" />
+            {/* The strap end, folded through the slot and stitched */}
+            <span
+              className="absolute left-1/2 top-[-3cqw] h-[15cqw] w-[11cqw] -translate-x-1/2 overflow-hidden rounded-b-[5.5cqw] shadow-[0_0.8cqw_1.6cqw_rgba(0,0,0,0.55)]"
+              style={{
+                backgroundColor: '#151515',
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 3px), linear-gradient(90deg, rgba(0,0,0,0.5), transparent 25%, transparent 75%, rgba(0,0,0,0.5))',
+                boxShadow: 'inset 1.5px 0 0 rgba(255,255,255,0.12), inset -1.5px 0 0 rgba(255,255,255,0.12), 0 0.8cqw 1.6cqw rgba(0,0,0,0.55)',
+              }}
+            >
+              {/* Fold, then a line of stitches holding it */}
+              <span className="absolute inset-x-0 top-[3cqw] h-[1.4cqw] bg-gradient-to-b from-black/60 to-transparent" />
+              <span className="absolute inset-x-[1.6cqw] top-[6cqw] border-t border-dashed border-white/35" />
             </span>
+            </div>
           </div>
         </div>
       </div>
@@ -394,18 +420,20 @@ export default function HangingIdCard({ className }: { className?: string }) {
 }
 
 const faceClass =
-  'absolute inset-0 overflow-hidden rounded-[5cqw] bg-[#f3f2ee] [backface-visibility:hidden] shadow-[0_30px_60px_-12px_rgba(0,0,0,0.75),0_12px_24px_-8px_rgba(0,0,0,0.5)]';
+  'absolute inset-0 overflow-hidden rounded-[5cqw] border border-white/[0.14] bg-[#0c0c0c] [backface-visibility:hidden] shadow-[0_30px_60px_-12px_rgba(0,0,0,0.85),0_12px_24px_-8px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.18),inset_0_-1px_2px_rgba(0,0,0,0.3)]';
 
-/** Paper grain and a moving sheen that follows the swing (--sheen is set per frame) */
-function PaperFinish() {
+/** The site's glass look on an opaque card: a soft top light, fine grain and a sheen that follows the swing */
+function GlassFinish() {
   return (
     <>
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[url('/textures/noise.png')] opacity-[0.18] mix-blend-multiply" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.08] via-white/[0.025] to-transparent" />
+      <span aria-hidden className="pointer-events-none absolute -top-1/4 left-1/2 h-1/2 w-[120%] -translate-x-1/2 rounded-full bg-white/[0.05] blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[url('/textures/noise.png')] opacity-[0.07] mix-blend-overlay" />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          backgroundImage: 'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.55) 48%, transparent 60%)',
+          backgroundImage: 'linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.07) 48%, transparent 58%)',
           backgroundSize: '260% 100%',
           backgroundPosition: 'var(--sheen, 50%) 0',
         }}
