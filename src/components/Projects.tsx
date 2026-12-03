@@ -17,6 +17,14 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+/** Projects shown as full rows; the rest are listed compactly under "More work" */
+const FEATURED = 6;
+
+const smallPill =
+  'flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white transition-all duration-300 hover:bg-white hover:text-black active:scale-95';
+const smallPrimary =
+  'flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-black transition-all duration-300 hover:bg-white/90 hover:scale-[1.03] active:scale-95';
+
 interface ProjectRow {
   title: string;
   category?: string;
@@ -110,6 +118,8 @@ export default function Projects() {
   const [portrait, setPortrait] = useState<ReadonlySet<number>>(new Set());
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);
   const [lightboxAt, setLightboxAt] = useState(0);
+  /* Compact list: which row's video preview follows the pointer (desktop only) */
+  const [hovered, setHovered] = useState<number | null>(null);
   const lightboxTrapRef = useFocusTrap<HTMLDivElement>(Boolean(lightbox));
 
   /* Playlist position per row, and rows whose remote clips failed (use the local clip) */
@@ -249,6 +259,32 @@ export default function Projects() {
     { scope: container },
   );
 
+  /* Everything a row needs to play its footage, shared by the featured rows and the compact list */
+  const rowMedia = (project: ProjectRow, index: number) => {
+    const poster = project.poster ?? '';
+    const clips = projectClips(project, fallback.has(index));
+    const hasClip = clips.length > 0;
+    const isPlaylist = clips.length > 1;
+    const clipAt = hasClip ? (clipIndex[index] ?? 0) % clips.length : 0;
+    const clip = clips[clipAt]?.src ?? '';
+    const clipPoster = clips[clipAt]?.poster || poster || undefined;
+    const advance = isPlaylist ? () => nextClip(index, clips.length) : undefined;
+    const onClipError = () => fallBack(index, project);
+    const openPlayer = () => {
+      if (project.demo) {
+        setLightboxAt(0);
+        setLightbox({ clips: [project.demo], title: project.title });
+      } else {
+        setLightboxAt(clipAt);
+        setLightbox({ clips, title: project.title });
+      }
+    };
+    return { poster, clips, hasClip, isPlaylist, clipAt, clip, clipPoster, advance, onClipError, openPlayer };
+  };
+
+  const featured = projects.slice(0, FEATURED);
+  const more = projects.slice(FEATURED);
+
   // Pulled up into the section gap, just far enough that the "01 // Selected work" label sits right
   // below the fold on wide screens: it comes into view as soon as the visitor starts scrolling.
   return (
@@ -273,25 +309,8 @@ export default function Projects() {
 
       {/* ── Work list ──────────────────────────────────────────────────── */}
       <div>
-        {projects.map((project, index) => {
-          const poster = project.poster ?? '';
-          const clips = projectClips(project, fallback.has(index));
-          const hasClip = clips.length > 0;
-          const isPlaylist = clips.length > 1;
-          const clipAt = hasClip ? (clipIndex[index] ?? 0) % clips.length : 0;
-          const clip = clips[clipAt]?.src ?? '';
-          const clipPoster = clips[clipAt]?.poster || poster || undefined;
-          const advance = isPlaylist ? () => nextClip(index, clips.length) : undefined;
-          const onClipError = () => fallBack(index, project);
-          const openPlayer = () => {
-            if (project.demo) {
-              setLightboxAt(0);
-              setLightbox({ clips: [project.demo], title: project.title });
-            } else {
-              setLightboxAt(clipAt);
-              setLightbox({ clips, title: project.title });
-            }
-          };
+        {featured.map((project, index) => {
+          const { poster, hasClip, isPlaylist, clip, clipPoster, advance, onClipError, openPlayer } = rowMedia(project, index);
 
           return (
             <article key={project.title} className="work-item group relative border-t border-white/[0.08] last:border-b">
@@ -497,6 +516,118 @@ export default function Projects() {
           );
         })}
       </div>
+
+      {/* ── More work: the rest, one compact row each ───────────────────── */}
+      {more.length > 0 && (
+        <div className="mt-20 md:mt-28">
+          <div className="mx-auto max-w-7xl px-6 md:px-12">
+            <div className="work-header flex items-baseline justify-between border-b border-white/[0.08] pb-4">
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/40">More work</span>
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/30">{pad(more.length)} projects</span>
+            </div>
+          </div>
+
+          <div>
+            {more.map((project, i) => {
+              const index = FEATURED + i;
+              const { poster, hasClip, clip, clipPoster, openPlayer } = rowMedia(project, index);
+              const showPreview = hovered === index;
+
+              return (
+                <article
+                  key={project.title}
+                  onMouseEnter={() => setHovered(index)}
+                  onMouseLeave={() => setHovered((at) => (at === index ? null : at))}
+                  onMouseMove={(event) => {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    event.currentTarget.style.setProperty('--px', `${event.clientX - box.left}px`);
+                    event.currentTarget.style.setProperty('--py', `${event.clientY - box.top}px`);
+                  }}
+                  className="work-item group relative border-b border-white/[0.08] transition-colors duration-300 hover:bg-white/[0.02]"
+                >
+                  <div className="relative mx-auto grid max-w-7xl grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-6 py-6 md:grid-cols-[3rem_minmax(0,17rem)_minmax(0,1fr)_auto] md:gap-x-8 md:px-12">
+                    <span className="row-reveal font-mono text-xs text-white/35">{pad(index + 1)}</span>
+
+                    <div className="row-reveal min-w-0">
+                      <h3 className="font-display text-xl font-medium uppercase leading-tight tracking-[-0.02em] md:text-[1.35rem]">
+                        <a
+                          href={projectPath(project)}
+                          data-cursor="Case study"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            navigate(projectPath(project));
+                          }}
+                          className="text-white transition-colors hover:text-white/85 focus-visible:outline-none"
+                        >
+                          {project.title}
+                        </a>
+                      </h3>
+                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-white/40">
+                        {project.category ?? project.tech[0]}
+                      </p>
+                    </div>
+
+                    <p className="row-reveal col-span-2 text-sm font-light leading-relaxed text-white/50 md:col-span-1 md:line-clamp-2">
+                      {project.description}
+                    </p>
+
+                    <div className="row-reveal col-span-2 flex flex-wrap items-center gap-2 md:col-span-1 md:justify-end">
+                      {hasClip && (
+                        <button type="button" onClick={openPlayer} className={project.live !== '#' ? smallPill : smallPrimary}>
+                          <Play size={10} className="fill-current" />
+                          Watch Demo
+                        </button>
+                      )}
+                      {project.live !== '#' && (
+                        <a href={project.live} target="_blank" rel="noreferrer" className={smallPrimary}>
+                          Live Site
+                          <ArrowUpRight size={11} />
+                        </a>
+                      )}
+                      {projectCaseStudy(project) && (
+                        <a
+                          href={projectPath(project)}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            navigate(projectPath(project));
+                          }}
+                          className={smallPill}
+                        >
+                          <BookOpen size={11} />
+                          Case Study
+                        </a>
+                      )}
+                      {project.github !== '#' && (
+                        <a href={project.github} target="_blank" rel="noreferrer" className={smallPill}>
+                          <Github size={11} />
+                          {project.githubLabel ?? 'Source'}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Preview that follows the pointer, desktop only; the video loads only while hovered */}
+                  {showPreview && (
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute z-20 hidden aspect-video w-72 overflow-hidden rounded-2xl border border-white/[0.12] bg-black shadow-[0_24px_60px_rgba(0,0,0,0.6)] [@media(hover:hover)]:lg:block"
+                      style={{ left: 'var(--px)', top: 'var(--py)', transform: 'translate(28px, -50%)' }}
+                    >
+                      {hasClip ? (
+                        <video src={clip} poster={clipPoster} muted loop autoPlay playsInline className="h-full w-full object-contain" />
+                      ) : poster ? (
+                        <img src={poster} alt="" className="h-full w-full object-contain" />
+                      ) : (
+                        <ProjectCover title={project.title} category={project.category} tech={project.tech} github={project.github} icon={project.icon} />
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── Semi-fullscreen player ─────────────────────────────────────── */}
       <AnimatePresence>
