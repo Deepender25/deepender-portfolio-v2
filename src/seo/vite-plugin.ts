@@ -116,8 +116,7 @@ function homeHtml() {
   const jobs = portfolio.experience
     .map((job) => `<h3>${esc(job.role)}, ${esc(job.company)}</h3><p>${esc(job.period)}</p><ul>${job.description.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`)
     .join('');
-  const skills = portfolio.skills.map((group) => `<li>${esc(group.skills.join(', '))}</li>`).join('');
-  return `<p>${esc(portfolio.hero.description2)}</p><h2>About</h2>${paragraphs.map((text) => `<p>${esc(text)}</p>`).join('')}<p>${esc(education.degree)}, ${esc(education.university)}, ${esc(education.duration)}</p><h2>Experience</h2>${jobs}<h2>Skills</h2><ul>${skills}</ul>`;
+  return `<p>${esc(portfolio.hero.description2)}</p><h2>About</h2>${paragraphs.map((text) => `<p>${esc(text)}</p>`).join('')}<p>${esc(education.degree)}, ${esc(education.university)}, ${esc(education.duration)}</p><h2>Experience</h2>${jobs}`;
 }
 
 function noscript(meta: RouteMeta) {

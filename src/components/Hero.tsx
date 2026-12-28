@@ -1,199 +1,145 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, Globe } from 'lucide-react';
 import portfolioData from '../data/portfolio.json';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight } from 'lucide-react';
-import { ScrambleText } from './ui/ScrambleText';
-import { Magnetic } from './ui/Magnetic';
+import site from '../../site.config.json';
+import { scrollToTarget } from '../utils/navigation';
+import { WORD } from '../gl/lettering';
+import { blowAhead } from '../gl/balloon';
+import type { StickerSpec } from '../gl/stage';
+import GlassScene, { sticker } from './ui/GlassScene';
+import Hanger from './ui/Hanger';
+import { LooseMe, MeNow } from './ui/Me';
+import StickerPile from './ui/StickerPile';
 import { SocialPreviewDock } from './ui/SocialPreviewDock';
-import { navigate } from '../utils/navigation';
-import HangingIdCard from './HangingIdCard';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+// The name is the first thing to see, so its scene is fetched and made while the page itself is still starting
+if (typeof window !== 'undefined' && !/^\/(work|resume)/.test(window.location.pathname)) { blowAhead(WORD); void import('../gl/stage'); }
 
-export default function Hero() {
-  const container = useRef<HTMLElement>(null);
+/** Places are fractions of the hero frame, sizes are px at 1440 wide (then 390 wide). Later ones lie on top. */
+const STICKERS: StickerSpec[] = [
+  sticker('spark-white', 0.95, 0.5, 40, 0.07, 0.29, 20, 0.1, 0.3, true),
+  sticker('spark-white', 0.4, 0.93, 40, 0.93, 0.93, 20, -0.1, 0.5, true),
+  // Small accents: the tools behind the work.
+  sticker('sticker-gemini', 0.41, 0.17, 82, 0.57, 0.07, 44, 0.12, 0.4),
+  sticker('sticker-github', 0.5, 0.325, 80, 0.36, 0.28, 42, -0.08, 0.35),
+  sticker('sticker-react', 0.59, 0.14, 78, 0.65, 0.26, 44, 0.1, 0.45),
+  sticker('sticker-voice', 0.672, 0.285, 80, 0.9, 0.29, 46, 0.1, 0.4),
+  sticker('sticker-database', 0.3, 0.84, 84, 0.46, 0.93, 46, -0.1, 0.4),
+  sticker('sticker-python', 0.49, 0.87, 86, 0.68, 0.91, 48, 0.08, 0.45),
+  sticker('sticker-huggingface', 0.635, 0.74, 86, 0.5, 0.7, 48, 0.08, 0.5),
+  // The four that lead: code, ChatGPT, Claude and agents.
+  sticker('sticker-terminal', 0.215, 0.18, 200, 0.2, 0.2, 100, -0.13, 0.8),
+  sticker('sticker-openai', 0.885, 0.2, 188, 0.82, 0.15, 106, 0.13, 0.85),
+  sticker('sticker-claude', 0.075, 0.62, 168, 0.15, 0.69, 92, 0.1, 0.9),
+  sticker('sticker-agents', 0.835, 0.745, 190, 0.8, 0.75, 106, -0.1, 1),
+  // Me, from my GitHub profile picture.
+  sticker('avatar', 0.15, 0.855, 204, 0.2, 0.865, 118, -0.07, 1),
+];
 
-  /* ── Entrance animation ───────────────────────────────────────────────── */
-  useGSAP(() => {
-    // Reduced-motion visitors get the content as-is: no hidden start state, no tweens
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const tl = gsap.timeline();
-
-      // Reset initial states for elements to prevent FOUC
-      gsap.set('.hero-title-1', { autoAlpha: 0, y: 30 });
-      gsap.set('.hero-title-2', { autoAlpha: 0, y: 30 });
-      gsap.set('.hero-buttons', { autoAlpha: 0, x: -20 });
-      gsap.set('.hero-panel', { autoAlpha: 0, y: 30 });
-
-      tl.to('.hero-title-1', {
-        autoAlpha: 1,
-        y: 0,
-        duration: 1.2,
-        ease: 'power4.out',
-      })
-        .to('.hero-title-2', {
-          autoAlpha: 1,
-          y: 0,
-          duration: 1.2,
-          ease: 'power4.out',
-        }, '-=1.0')
-        .to('.hero-buttons', {
-          autoAlpha: 1,
-          x: 0,
-          duration: 1,
-          ease: 'power4.out',
-        }, '-=0.9')
-        .to('.hero-panel', {
-          autoAlpha: 1,
-          y: 0,
-          duration: 1.2,
-          ease: 'power4.out',
-        }, '-=0.8');
-    });
-  }, { scope: container });
-
-  /* ── Scroll-driven exit ─────────────────────────────────────────────────
-   *  As the hero scrolls away its layers leave together, with just enough
-   *  difference in speed to read as depth, and nothing ever overtakes
-   *  anything else:
-   *    the name and its buttons rise as one block (second row slightly ahead),
-   *    the description panel rises a little faster but stays below the name,
-   *    the ID card lags behind the scroll, so it sits further back.
-   *  Each layer fades out before it reaches the navbar. No sideways drift.
-   *  The timeline spans the hero's own height, in progress units (0 to 1).
-   *
-   *  immediateRender: false keeps the start values from being applied the
-   *  moment the trigger is created, which would fight the entrance animation.
-   * ───────────────────────────────────────────────────────────────────────── */
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-
-    // Tablet and up only; phones scroll the hero normally
-    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-      const tl = gsap.timeline({
-        defaults: { ease: 'none', force3D: true, immediateRender: false },
-        scrollTrigger: {
-          trigger: container.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      });
-
-      // Movement runs the full length of the scroll
-      tl.fromTo('.hero-title-1-wrapper', { y: 0 }, { y: -70, duration: 1 }, 0)
-        .fromTo(['.hero-title-2-wrapper', '.hero-buttons-wrapper'], { y: 0 }, { y: -100, duration: 1 }, 0)
-        .fromTo('.hero-panel-wrapper', { y: 0 }, { y: -150, duration: 1 }, 0);
-
-      // Each layer fades as it nears the navbar: the name first, then its second row, then the panel
-      tl.fromTo('.hero-title-1-wrapper', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.22 }, 0.08)
-        .fromTo(['.hero-title-2-wrapper', '.hero-buttons-wrapper'], { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.24 }, 0.14)
-        .fromTo('.hero-panel-wrapper', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.26 }, 0.24);
-    });
-
-    // The ID pass only hangs over the hero on wide screens; elsewhere it is a block in the flow
-    mm.add('(min-width: 1280px) and (prefers-reduced-motion: no-preference)', () => {
-      gsap.timeline({
-        defaults: { ease: 'none', force3D: true, immediateRender: false },
-        scrollTrigger: {
-          trigger: container.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      })
-        .fromTo('.hero-card-layer', { y: 0 }, { y: 120, duration: 1 }, 0)
-        .fromTo('.hero-card-layer', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.35 }, 0.06);
-    });
-  }, { scope: container });
-
+/** `paused` rests the scene while an overlay covers the page. */
+export default function Hero({ paused }: { paused: boolean }) {
   return (
-    <section id="hero" ref={container} className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 md:px-12 xl:flex-row xl:items-center xl:pt-32">
-      {/* ID pass: its own block above the text on mobile, hanging over the right of the hero on wide screens */}
-      <HangingIdCard className="hero-card-layer relative z-20 -mx-6 h-[clamp(320px,54svh,460px)] shrink-0 md:-mx-12 xl:absolute xl:inset-0 xl:mx-0 xl:h-auto" />
+    <section id="hero" className="relative">
+      <GlassScene
+        word={WORD}
+        box="-90 -360 1420 560"
+        stickers={STICKERS}
+        paused={paused}
+        dock
+        fade={[0, 0.14]}
+        frameClass="bottom-24"
+      >
+        <h1 className="sr-only">{site.name}, {site.jobTitle}</h1>
 
-      <div className="w-full relative z-10 flex flex-col gap-12 pb-16 xl:pb-0">
+        <Hanger paused={paused} />
 
-        {/* Top Section: Heading & Buttons (Left) */}
-        <div className="flex flex-col lg:flex-row justify-between items-start gap-12">
+        <div className="pointer-events-none absolute inset-x-4 bottom-0 grid h-24 grid-cols-[1fr_auto_1fr] items-center text-[13px] text-white/90 md:inset-x-[3.6vw] md:h-[104px] md:text-base lg:inset-x-[5vw]">
+          <p className="font-display font-medium leading-tight tracking-tight">
+            AI/ML engineer<br />&amp; full-stack developer
+          </p>
+          <button
+            type="button"
+            aria-label="Scroll to explore"
+            onClick={() => scrollToTarget('intro')}
+            className="group pointer-events-auto flex cursor-pointer items-center gap-3 text-[15px] text-white/80 transition-colors hover:text-white"
+          >
+            <span className="grid size-9 place-items-center rounded-full border border-white/40 transition-colors duration-300 group-hover:bg-white group-hover:text-black">
+              <ArrowDown size={16} />
+            </span>
+            <span className="hidden md:inline">Scroll to explore</span>
+          </button>
+          <Clock />
+        </div>
+      </GlassScene>
 
-          {/* Left Side */}
-          <div>
-            <div className="hero-title-1-wrapper will-change-transform">
-              <h1 className="hero-title-1 text-5xl md:text-7xl lg:text-[7rem] font-display font-medium tracking-tighter leading-[1.05] will-change-transform">
-                <ScrambleText text={portfolioData.hero.titleLine1} delay={300} className="text-gradient" />
-                {/* Full name for search engines and screen readers; the visual second line is decorative */}
-                <span className="sr-only"> {portfolioData.hero.titleLine2.replace(/\.$/, '')}</span>
-              </h1>
-            </div>
-            <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8 mt-2">
-              <div className="hero-title-2-wrapper will-change-transform">
-                <span aria-hidden="true" className="block hero-title-2 text-5xl md:text-7xl lg:text-[7rem] font-display font-medium tracking-tighter leading-[1.05] italic font-light text-white/60 will-change-transform">
-                  <ScrambleText text={portfolioData.hero.titleLine2} delay={1500} />
-                </span>
-              </div>
-
-              <div className="hero-buttons-wrapper will-change-transform">
-                <div className="hero-buttons flex flex-wrap items-center gap-4 mt-4 md:mt-0 will-change-transform">
-                  <Magnetic>
-                    <a
-                      href="/projects"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigate('/projects', 'projects');
-                      }}
-                      className="group flex items-center gap-3 bg-white text-black px-6 py-3 md:px-8 md:py-4 rounded-full text-sm md:text-base font-medium hover:bg-white/90 transition-all hover:scale-105 active:scale-95 tracking-normal font-sans"
-                    >
-                      View Projects
-                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                    </a>
-                  </Magnetic>
-                  <SocialPreviewDock
-                    email={portfolioData.contact.email}
-                    profile={{
-                      username: "Deepender25",
-                      name: "Deepender Yadav",
-                      headline: "AI/ML Engineer & Full-Stack Developer",
-                      subheadline: "B.Tech CSE (AI/ML) @ Gurugram University",
-                      location: "Gurugram, India",
-                      bio: portfolioData.hero.description1,
-                      avatarUrl: "/images/deepender-avatar.jpg",
-                      links: {
-                        github: portfolioData.hero.social.github,
-                        linkedin: portfolioData.hero.social.linkedin,
-                        email: portfolioData.hero.social.email,
-                      },
-                    }}
-                    bannerColors={{
-                      linkedin: ["#0a66c2", "#004182", "#032147"],
-                      github: ["#27272a", "#18181b", "#09090b"],
-                      email: ["#064e3b", "#022c22", "#09090b"],
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+      {/* The introduction, on its own once the glass has scrolled away */}
+      <div id="intro" className="relative mx-4 scroll-mt-28 px-4 pb-10 pt-16 md:mx-[3.6vw] md:px-8 md:pb-16 md:pt-24 lg:mx-[5vw] lg:px-10">
+        <StickerPile className="absolute -bottom-9 right-2 w-[104px] md:bottom-auto md:right-8 md:top-[calc(100%-1.5rem)] md:w-[150px] xl:right-14 xl:w-[176px]"><LooseMe name="meditating" rot={5} /></StickerPile>
+        <p className="max-w-[20ch] text-balance font-display text-[2.3rem] font-medium leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl md:max-w-[24ch] md:text-6xl xl:text-[4.6rem]">
+          {portfolioData.hero.description1}
+        </p>
+        <div className="mt-8 flex flex-col gap-8 md:mt-12 md:flex-row md:items-end md:justify-between md:gap-16">
+          <p className="max-w-[36rem] text-pretty text-lg leading-relaxed text-white/80 md:text-xl md:leading-relaxed">
+            {portfolioData.hero.description2}
+          </p>
+          <div className="relative z-10 shrink-0">
+            <SocialPreviewDock
+              email={portfolioData.contact.email}
+              profile={{
+                username: 'Deepender25',
+                name: 'Deepender Yadav',
+                headline: 'AI/ML Engineer & Full-Stack Developer',
+                subheadline: 'B.Tech CSE (AI/ML) @ Gurugram University',
+                location: 'Gurugram, India',
+                bio: portfolioData.hero.description1,
+                avatarUrl: '/images/deepender-avatar.jpg',
+                links: {
+                  github: portfolioData.hero.social.github,
+                  linkedin: portfolioData.hero.social.linkedin,
+                  email: portfolioData.hero.social.email,
+                },
+              }}
+              bannerColors={{
+                linkedin: ['#0a66c2', '#004182', '#032147'],
+                github: ['#27272a', '#18181b', '#09090b'],
+                email: ['#064e3b', '#022c22', '#09090b'],
+              }}
+            />
           </div>
         </div>
-
-        {/* Bottom Section: Wide Text Panel */}
-        <div className="hero-panel-wrapper w-full will-change-transform">
-          <div className="hero-panel w-full glass-panel p-8 md:p-12 rounded-[2rem] relative overflow-hidden will-change-transform">
-            <div className="grid grid-cols-1 md:grid-cols-2 md:items-center gap-6 md:gap-16">
-              <p className="font-display text-2xl md:text-[2rem] text-white/90 font-normal leading-snug tracking-tight">
-                {portfolioData.hero.description1}
-              </p>
-              <p className="text-base md:text-lg text-white/50 font-light leading-relaxed">
-                {portfolioData.hero.description2}
-              </p>
-            </div>
-          </div>
-        </div>
-
       </div>
     </section>
+  );
+}
+
+function Clock() {
+  const read = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format();
+  const [now, setNow] = useState(read);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(read()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [open, setOpen] = useState(false);
+  // A finger has no "leave", so after a tap it hides again by itself
+  const tapped = useRef(false);
+  useEffect(() => {
+    if (!open || !tapped.current) return;
+    const timer = window.setTimeout(() => setOpen(false), 2800);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      onPointerEnter={(event) => { tapped.current = event.pointerType === 'touch'; setOpen(true); }}
+      onPointerLeave={(event) => { if (event.pointerType !== 'touch') setOpen(false); }}
+      onBlur={() => setOpen(false)}
+      className="pointer-events-auto relative flex flex-col items-end gap-0.5 justify-self-end rounded-lg outline-offset-4 focus-visible:outline-2 focus-visible:outline-white/70 md:flex-row md:items-center md:gap-2 md:text-[15px]"
+    >
+      <Globe size={16} className="hidden md:block" />
+      Gurugram, IN
+      <time className="font-mono text-xs text-white/70 md:ml-1.5">{now}</time>
+      <MeNow hour={Number(now.slice(0, 2)) % 24} open={open} />
+    </button>
   );
 }

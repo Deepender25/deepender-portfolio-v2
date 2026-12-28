@@ -39,7 +39,7 @@ export interface PressMention {
 export const projectPress = (project: { title: string }): PressMention[] => (project as { press?: PressMention[] }).press ?? [];
 
 /** In-page section routes — same document as "/", so they canonicalise to it */
-const HOME_ALIASES = new Set(['/', '/about', '/skills', '/experience', '/projects', '/contact', '/resume']);
+const HOME_ALIASES = new Set(['/', '/about', '/experience', '/projects', '/contact', '/resume']);
 
 /* "AI AGENT" → "AI Agent", "SAAS" → "SaaS", "DESKTOP APP" → "Desktop App" */
 const ACRONYMS: Record<string, string> = { AI: 'AI', ML: 'ML', HCI: 'HCI', LLM: 'LLM', SAAS: 'SaaS', API: 'API' };
@@ -155,8 +155,8 @@ const personNode = () => {
       addressCountry: site.location.country,
     },
     alumniOf: { '@type': 'CollegeOrUniversity', name: portfolio.about.education.university },
-    ...(current ? { worksFor: { '@type': 'Organization', name: current.company } } : {}),
-    knowsAbout: [...new Set(portfolio.skills.flatMap((group) => group.skills))],
+    ...(current ? { worksFor: { '@type': 'Organization', name: current.company, sameAs: current.link } } : {}),
+    knowsAbout: site.knowsAbout,
     hasCredential: portfolio.about.certifications.map((cert) => ({
       '@type': 'EducationalOccupationalCredential',
       name: cert.name,

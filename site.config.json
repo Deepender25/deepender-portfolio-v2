@@ -12,5 +12,6 @@
   "ogImageAlt": "Deepender Yadav - AI/ML Engineer & Full-Stack Developer",
   "themeColor": "#030303",
   "profiles": ["https://www.edgedrop.app/author/deepender-yadav"],
+  "knowsAbout": ["AI Engineering", "Voice Agents", "Retrieval-Augmented Generation", "Hybrid Search", "Python", "TypeScript", "FastAPI", "React", "Next.js", "PostgreSQL", "Electron"],
   "googleSiteVerification": ""
 }

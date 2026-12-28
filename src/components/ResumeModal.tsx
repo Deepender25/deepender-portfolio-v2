@@ -1,106 +1,89 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { X, Download, Loader2, ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useFocusTrap } from '../lib/focus-trap';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Download, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useScrollLock } from '../lib/scroll-lock';
+import resume from '../data/resume.json';
+import { StuckMe } from './ui/Me';
+import { Hook } from './ui/StickerPile';
 
-interface ResumeModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+const PDF = `/resume.pdf?v=${resume.version}`;
+const pill = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-[scale,background-color] duration-300 hover:scale-[1.04] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70';
+const quiet = `${pill} bg-white/12 text-white hover:bg-white/20`;
+
+export default function ResumeModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  return isOpen ? <Resume onClose={onClose} /> : null;
 }
 
-export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
-  const [iframeLoaded, setIframeLoaded] = useState(false);
-  const trapRef = useFocusTrap<HTMLDivElement>(isOpen);
+/** The resume as a sheet of paper on a hook. A native modal dialog: the browser handles the focus trap and giving focus back. */
+function Resume({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoomed, setZoomed] = useState(false);
+  useScrollLock(true);
 
-  // Prevent scrolling when modal is open
-  useScrollLock(isOpen);
+  useLayoutEffect(() => {
+    const d = dialog.current!;
+    if (!d.open) d.showModal();
+    return () => d.close();
+  }, []);
 
-  // Reset the loader each time the modal opens
-  useEffect(() => {
-    if (isOpen) setIframeLoaded(false);
-  }, [isOpen]);
-
-  // Use the full absolute URL so the iframe src is unambiguous
-  const pdfUrl = `${window.location.origin}/resume.pdf`;
+  const leave = () => {
+    const d = dialog.current!;
+    if (d.classList.contains('closing')) return;
+    d.classList.add('closing');
+    setTimeout(() => { d.close(); onClose(); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180);
+  };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            style={{ willChange: "opacity" }}
-          />
-
-          {/* Modal Panel */}
-          <motion.div
-            ref={trapRef}
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-5xl h-[88vh] glass-panel-strong rounded-2xl overflow-hidden flex flex-col"
-            style={{ willChange: "transform, opacity" }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-white/5 shrink-0">
-              <h3 className="text-xl font-display font-medium text-white">Resume</h3>
-              <div className="flex items-center gap-2">
-                <a
-                  href={pdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-full text-sm font-medium transition-colors"
-                >
-                  <ExternalLink size={15} />
-                  <span className="hidden sm:inline">Open in Tab</span>
-                </a>
-                <a
-                  href={pdfUrl}
-                  download="Deepender_Yadav_Resume.pdf"
-                  className="flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-full text-sm font-medium transition-colors"
-                >
-                  <Download size={15} />
-                  <span className="hidden sm:inline">Download</span>
-                </a>
-                <button
-                  aria-label="Close resume"
-                  onClick={onClose}
-                  className="p-2 rounded-full bg-white/10 text-white/70 hover:text-white hover:bg-white/20 transition-all border border-white/20"
-                >
-                  <X size={20} />
-                </button>
-              </div>
+    <dialog ref={dialog} aria-label="Resume" data-lenis-prevent className="sheet" onCancel={(event) => { event.preventDefault(); leave(); }}>
+      <div data-lenis-prevent className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-contain text-white">
+        <div
+          className="mx-auto grid min-h-full max-w-[1240px] gap-x-16 gap-y-8 px-4 pb-16 pt-20 md:px-8 lg:grid-cols-[minmax(13.5rem,1fr)_minmax(0,820px)] lg:max-xl:gap-x-12 lg:pt-0"
+          onClick={(event) => { if (event.target === event.currentTarget) leave(); }}
+        >
+          <div className="max-lg:mx-auto max-lg:w-full max-lg:max-w-[820px] lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:self-start">
+            <h2 className="font-display text-[3rem] font-medium leading-none tracking-[-0.04em] md:text-[4.2rem]">Resume</h2>
+            <p className="mt-4 max-w-[19rem] text-pretty text-lg leading-relaxed text-white/75">My work, projects and studies on one page. The links on the paper open too.</p>
+            <div className="mt-7 flex flex-wrap gap-2.5 lg:flex-col lg:items-start">
+              <a href={PDF} download="Deepender_Yadav_Resume.pdf" className={`${pill} bg-white text-black`}><Download size={18} aria-hidden="true" />Download PDF</a>
+              <a href={PDF} target="_blank" rel="noreferrer" className={quiet}>Open PDF<ArrowUpRight size={18} aria-hidden="true" /></a>
+              <button type="button" aria-pressed={zoomed} onClick={() => setZoomed(!zoomed)} className={`${quiet} md:hidden`}>
+                {zoomed ? <ZoomOut size={18} aria-hidden="true" /> : <ZoomIn size={18} aria-hidden="true" />}{zoomed ? 'Fit to screen' : 'Zoom in'}
+              </button>
             </div>
+          </div>
 
-            {/* PDF Viewer */}
-            <div className="relative flex-1 w-full overflow-hidden bg-neutral-900">
-              {/* Loading Spinner */}
-              {!iframeLoaded && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/40 z-10">
-                  <Loader2 className="w-8 h-8 animate-spin" />
-                  <p className="text-sm">Loading resume…</p>
+          <div className={`mx-auto w-full max-w-[820px] pt-[76px] ${zoomed ? 'overflow-x-auto overscroll-x-contain max-md:-mx-4 max-md:w-screen max-md:px-4' : ''} lg:pt-[92px]`}>
+            <div className={`relative ${zoomed ? 'max-md:w-[820px]' : ''}`}>
+              <Hook style={HOOK} />
+              <div className="hang relative rounded-[14px] bg-white pt-[52px] text-black shadow-[0_3px_5px_rgb(0_0_0/0.45),0_40px_90px_rgb(0_0_0/0.6)]" style={{ transformOrigin: '50% 30px' }}>
+                <span aria-hidden="true" className="absolute left-1/2 top-[30px] size-[24px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0c0c0d]" />
+                <img src="/images/stickers/ring.webp" width={83} height={83} alt="" className="absolute left-1/2 top-[30px] w-[36px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" />
+                <StuckMe name="sunglasses" className="absolute -right-2 -top-5 z-10 w-[72px] rotate-[9deg] md:-right-3 md:-top-4 md:w-[92px] xl:-right-7 xl:-top-9 xl:w-[116px]" />
+                <div className="relative overflow-hidden rounded-b-[14px]">
+                  <img src={`/images/resume.webp?v=${resume.version}`} width={resume.width} height={resume.height} alt="The resume of Deepender Yadav. The PDF has the same page as readable text." className="block h-auto w-full" />
+                  {resume.links.map(({ url, box: [left, top, width, height] }, i) => (
+                    <a
+                      key={i}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={url.replace(/^https?:\/\/(www\.)?|\/$/g, '')}
+                      className="absolute rounded-[3px] transition-colors hover:bg-[#0a66c2]/12 focus-visible:outline-2 focus-visible:outline-[#0a66c2]"
+                      style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
+                    />
+                  ))}
                 </div>
-              )}
-
-              {/* Direct iframe — most browser-compatible approach */}
-              <iframe
-                key={isOpen ? 'open' : 'closed'}
-                src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
-                onLoad={() => setIframeLoaded(true)}
-                className="w-full h-full border-none"
-                title="Deepender Yadav - Resume"
-                style={{ display: iframeLoaded ? 'block' : 'none' }}
-              />
+              </div>
+              <Hook front style={HOOK} />
             </div>
-          </motion.div>
+          </div>
         </div>
-      )}
-    </AnimatePresence>
+      </div>
+      <button type="button" aria-label="Close resume" onClick={leave} className="fixed right-4 top-4 grid size-11 place-items-center rounded-full bg-white text-black transition-transform duration-300 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:right-8 md:top-6">
+        <X size={18} />
+      </button>
+    </dialog>
   );
 }
+
+/** The hook's own middle is at 60,200 of its 120x210 drawing: that point goes into the ring, 30px down the sheet. */
+const HOOK = { left: 'calc(50% - 25px)', top: '-53px', width: '50px' };

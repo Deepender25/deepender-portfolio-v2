@@ -1,94 +1,80 @@
-import { AppWindow, Code2, Newspaper, Scissors, Subtitles, type LucideIcon } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import type { ReactNode } from 'react';
 
-/* Named imports only, so the bundle carries these icons and not all of lucide */
-const ICONS: Record<string, LucideIcon> = { AppWindow, Newspaper, Scissors, Subtitles };
+const INK = '#141417';
 
-interface ProjectCoverProps {
-  title: string;
-  category?: string;
-  tech: string[];
-  github: string;
-  icon?: string;
-  /** "card" for the project list, "large" for the case-study frame */
-  size?: 'card' | 'large';
-  className?: string;
-}
+/** A die-cut sticker: the same white edge the photographed ones have, then the drawing. */
+const Cut = ({ edge, box, children }: { edge: ReactNode; box: string; children: ReactNode }) => (
+  <svg viewBox={box} aria-hidden="true" className="h-full w-full overflow-visible">
+    <g fill="#fff" stroke="#fff" strokeWidth="17" strokeLinejoin="round" strokeLinecap="round">{edge}</g>
+    <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" fill="none">{children}</g>
+  </svg>
+);
+
+const paper = 'M16 14H150V132a14 14 0 0 1-14 14H30a14 14 0 0 1-14-14Z', fold = 'M150 44h22v88a14 14 0 0 1-14 14h-22a14 14 0 0 0 14-14Z';
+const phone = <rect x="78" y="6" width="80" height="140" rx="15" />;
+const wide = <rect x="10" y="36" width="216" height="86" rx="12" />;
+
+/** What each project makes, drawn as a sticker */
+const DRAWN: Record<string, { art: ReactNode; tool: string }> = {
+  'AI-news-Automation': {
+    tool: 'gemini',
+    art: (
+      <Cut box="0 0 188 160" edge={<><path d={paper} /><path d={fold} /></>}>
+        <path d={fold} fill="#c9c5b8" />
+        <path d={paper} fill="#f3efe2" />
+        <path d="M31 30h104v20H31Z" fill="#e2382f" stroke="none" />
+        <path d="M41 40h84" stroke="#fff" strokeWidth="6" />
+        <rect x="32" y="64" width="46" height="38" rx="5" fill="#ffb91c" />
+        <path d="m36 98 13-17 10 11 6-6 10 12" strokeWidth="4" />
+        <path d="M91 67h43M91 83h43M91 99h30M32 118h102M32 131h70" strokeWidth="5.5" />
+      </Cut>
+    ),
+  },
+  'Video-to-Shorts': {
+    tool: 'react',
+    art: (
+      <Cut box="0 0 236 152" edge={<>{wide}{phone}</>}>
+        <g fill="#3b3d45">{wide}</g>
+        <path d="M27 50v0M27 69v0M27 88v0M27 107v0M209 50v0M209 69v0M209 88v0M209 107v0" stroke="#fff" strokeWidth="9" />
+        <path d="M45 38v82M191 38v82" strokeWidth="4" />
+        <g fill="#ff4d3d">{phone}</g>
+        <path d="M107 53v44l36-22Z" fill="#fff" />
+        <path d="M108 18h20" strokeWidth="6" />
+        <path d="M94 130h48" stroke="#fff" strokeOpacity=".5" strokeWidth="6" />
+        <path d="M94 130h20" stroke="#fff" strokeWidth="6" />
+      </Cut>
+    ),
+  },
+  'Sub-Gen': {
+    tool: 'python',
+    art: (
+      <Cut box="0 0 212 160" edge={<><rect x="12" y="10" width="188" height="122" rx="18" /><path d="M78 152h56" /></>}>
+        <path d="M106 132v18M78 152h56" strokeWidth="9" />
+        <rect x="12" y="10" width="188" height="122" rx="18" fill="#5b8cff" />
+        <circle cx="66" cy="48" r="13" fill="#ffd23c" stroke="none" />
+        <path d="M15 98 58 68l28 20 42-40 69 48v18a16 16 0 0 1-16 16H31a16 16 0 0 1-16-16Z" fill="#2f4fb8" stroke="none" />
+        <rect x="12" y="10" width="188" height="122" rx="18" />
+        <rect x="34" y="88" width="144" height="31" rx="8" fill={INK} stroke="none" />
+        <path d="M50 103.500h40M104 103.500h22M140 103.500h22" stroke="#fff" strokeWidth="7" />
+      </Cut>
+    ),
+  },
+};
 
 /**
- * Self-contained cover for projects without a recorded demo. Drawn locally,
- * so it always renders, unlike GitHub's on-demand preview images.
- * Decorative: the title and links sit next to it in real markup.
+ * The cover of a project that was never filmed: a sticker of what it makes on a dark sheet, with one of its tools beside it.
+ * It scales with its positioned parent, from the small line in the list to the case study's board. Decorative.
  */
-export function ProjectCover({ title, category, tech, github, icon, size = 'card', className }: ProjectCoverProps) {
-  const Icon = (icon && ICONS[icon]) || Code2;
-  const repo = github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
-  const large = size === 'large';
-
+export default function ProjectCover({ title }: { title: string }) {
+  const drawn = DRAWN[title];
   return (
-    <div aria-hidden className={cn('absolute inset-0 overflow-hidden bg-[#070707] text-left select-none', className)}>
-      {/* Faint grid, fading out from the top-right */}
-      <div
-        className="absolute inset-0 opacity-60"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)',
-          backgroundSize: large ? '48px 48px' : '32px 32px',
-          maskImage: 'radial-gradient(ellipse at 85% 10%, black 0%, transparent 75%)',
-          WebkitMaskImage: 'radial-gradient(ellipse at 85% 10%, black 0%, transparent 75%)',
-        }}
-      />
-      {/* Soft light behind the icon */}
-      <div className="absolute -right-[10%] -top-[30%] h-[90%] w-[60%] rounded-full bg-white/[0.07] blur-3xl" />
-
-      {/* Oversized ghost icon */}
-      <Icon
-        strokeWidth={1}
-        className={cn(
-          'absolute text-white/[0.06]',
-          large ? '-bottom-[12%] -right-[4%] h-[75%] w-auto' : '-bottom-[14%] -right-[6%] h-[80%] w-auto',
-        )}
-      />
-
-      <div className={cn('relative flex h-full flex-col justify-between', large ? 'p-8 md:p-10' : 'p-5 sm:p-6')}>
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              'flex shrink-0 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white/80',
-              large ? 'h-12 w-12' : 'h-9 w-9',
-            )}
-          >
-            <Icon size={large ? 22 : 17} strokeWidth={1.5} />
-          </span>
-          {category && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/45">{category}</span>
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <span
-            className={cn(
-              'block break-words font-display font-medium uppercase leading-[0.95] tracking-[-0.03em] text-white/90',
-              large ? 'text-[clamp(2rem,4vw,3.6rem)]' : 'text-[clamp(1.35rem,4.6vw,2rem)] md:text-[clamp(1.2rem,2.1vw,1.9rem)]',
-            )}
-          >
-            {title}
-          </span>
-          <span className={cn('mt-3 flex flex-wrap gap-1.5', large ? 'max-w-[85%]' : 'max-w-[90%]')}>
-            {tech.slice(0, large ? 6 : 3).map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white/55"
-              >
-                {tag}
-              </span>
-            ))}
-          </span>
-          <span className="mt-3 block truncate font-mono text-[10px] tracking-wider text-white/30">{repo}</span>
-        </div>
-      </div>
-    </div>
+    <span aria-hidden="true" className="absolute inset-0 flex select-none items-center justify-center overflow-hidden bg-[linear-gradient(125deg,#1b1c1f,#47484d_38%,#232427_62%,#111113)] [container-type:inline-size]">
+      {drawn && (
+        <span className="relative block h-[40cqw] w-[56cqw] -rotate-[5deg] drop-shadow-[0_1.4cqw_1.8cqw_rgb(0_0_0/0.5)]">
+          {drawn.art}
+          <img src={`/images/stickers/sticker-${drawn.tool}.webp`} width={360} height={360} alt="" loading="lazy" decoding="async" draggable={false} className="absolute -bottom-[5cqw] -right-[7cqw] h-auto w-[18cqw] rotate-[14deg]" />
+        </span>
+      )}
+    </span>
   );
 }
-
-export default ProjectCover;

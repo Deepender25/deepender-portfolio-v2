@@ -3,7 +3,7 @@
     "titleLine1": "Deepender",
     "titleLine2": "Yadav.",
     "description1": "AI engineer building voice agents, grounded LLM systems and the products around them.",
-    "description2": "From real-time voice agents that speak Hindi, English and Hinglish to retrieval systems that answer only from verified sources, I take ideas from first prototype to a shipped product, including a desktop app on the Microsoft Store.",
+    "description2": "My voice agents speak Hindi, English and Hinglish, and my retrieval systems answer only from verified sources. I take each idea from first prototype to shipped product, like Edge Drop, my desktop app on the Microsoft Store.",
     "social": {
       "github": "https://github.com/Deepender25",
       "linkedin": "https://www.linkedin.com/in/deepender25/",
@@ -13,9 +13,7 @@
   },
   "about": {
     "paragraphs": [
-      "I work where applied AI meets product engineering: agents that hold real conversations, answer from real sources and ship as products people use.",
-      "Wicky introduces people and joins the call by voice. Clara runs customer support in Hindi, English and Hinglish, answering only from official data. Voice Tutor teaches students from their own notes.",
-      "Across all of them I focus on trust: grounded answers, streaming voice you can interrupt, and tests that measure what matters. And I ship full products end to end, like Edge Drop on the Microsoft Store and RareSites, a free library of website prompts."
+      "I build AI agents that hold real conversations, answer from real sources and ship as products people use."
     ],
     "education": {
       "degree": "B.Tech CS & Eng (AI/ML)",
@@ -26,19 +24,23 @@
     "certifications": [
       {
         "name": "CS50's Introduction to Artificial Intelligence with Python",
-        "link": "https://cs50.harvard.edu/certificates/c03e7933-ea26-41c5-98d2-568cabdd08b7"
+        "link": "https://cs50.harvard.edu/certificates/c03e7933-ea26-41c5-98d2-568cabdd08b7",
+        "sticker": { "src": "/images/stickers/cert-cs50ai.webp", "w": 932, "h": 732, "rot": 4, "ring": [104, 104], "label": "CS50 AI with Python", "by": "Harvard University" }
       },
       {
         "name": "CS50's Introduction to Programming with Python",
-        "link": "https://cs50.harvard.edu/certificates/9de0692a-877e-4f2c-9fd6-2299b41e1159"
+        "link": "https://cs50.harvard.edu/certificates/9de0692a-877e-4f2c-9fd6-2299b41e1159",
+        "sticker": { "src": "/images/stickers/cert-cs50p.webp", "w": 932, "h": 732, "rot": 5, "ring": [104, 104], "label": "CS50 Programming with Python", "by": "Harvard University" }
       },
       {
         "name": "Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate",
-        "link": "https://catalog-education.oracle.com/pls/certview/sharebadge?id=8F5551CD7BED32EC8EEB678B2BF5E0EFA07C889705D7E3F29117177F40C1BFB7"
+        "link": "https://catalog-education.oracle.com/pls/certview/sharebadge?id=8F5551CD7BED32EC8EEB678B2BF5E0EFA07C889705D7E3F29117177F40C1BFB7",
+        "sticker": { "src": "/images/stickers/cert-oracle.webp", "w": 703, "h": 744, "rot": 5, "ring": [94, 90], "label": "AI Foundations Associate", "by": "Oracle" }
       },
       {
         "name": "Claude Code in Action",
-        "link": "https://verify.skilljar.com/c/h4fzh3wthaze"
+        "link": "https://verify.skilljar.com/c/h4fzh3wthaze",
+        "sticker": { "src": "/images/stickers/cert-claude.webp", "w": 932, "h": 719, "rot": 4, "ring": [104, 104], "label": "Claude Code in Action", "by": "Anthropic" }
       }
     ]
   },
@@ -46,9 +48,11 @@
     {
       "role": "AI/ML Intern",
       "company": "RationalGo AI",
+      "link": "https://www.linkedin.com/company/rationalgo",
+      "sticker": { "src": "/images/stickers/logo-rationalgo.webp", "w": 532, "h": 532, "rot": 4, "ring": [92, 92] },
       "period": "Jun 2025 – Jul 2025 & Feb 2026 – Present",
       "description": [
-        "Shipped 3+ internal tools and product features - including workflow automation utilities and marketing efficiency tools.",
+        "Shipped 3+ internal tools and product features, including workflow automation utilities and marketing efficiency tools.",
         "Built and optimized agentic LLM pipelines using prompt engineering and LLM evaluation, improving output quality.",
         "Contributed to product testing, bug fixing, and performance optimization, collaborating on backend AI logic."
       ]
@@ -56,6 +60,8 @@
     {
       "role": "Head of Data Collection",
       "company": "Training & Placement Office, Gurugram University",
+      "link": "https://www.linkedin.com/company/gurugram-university",
+      "sticker": { "src": "/images/stickers/logo-gurugram.webp", "w": 533, "h": 642, "rot": 3, "ring": [72, 82] },
       "period": "Feb 2026 – Present",
       "description": [
         "Led a team of 4–5 members to scrape, clean, and maintain a structured database of 300+ company profiles.",
@@ -145,8 +151,8 @@
     },
     {
       "title": "RareSites",
-      "category": "PROMPT LIBRARY",
-      "description": "My current project: a free library of animated website designs. Each one comes with a video and one long prompt that an AI coding agent can build the whole site from.",
+      "category": "WEBSITE DESIGN LIBRARY",
+      "description": "Striking, animated websites that anyone can make their own. Watch a design move, copy its prompt, and your AI coding agent builds the whole site, from the layout to every animation. It is free, with no account needed.",
       "tech": [
         "Astro",
         "TypeScript",
@@ -397,95 +403,9 @@
       "icon": "Subtitles"
     }
   ],
-  "skills": [
-    {
-      "title": "Languages",
-      "skills": [
-        "Python",
-        "TypeScript",
-        "JavaScript",
-        "Kotlin",
-        "SQL"
-      ],
-      "className": "md:col-span-4"
-    },
-    {
-      "title": "AI Engineering",
-      "skills": [
-        "LLM Agents",
-        "Tool Calling",
-        "RAG",
-        "Hybrid Search",
-        "Real-time Voice AI",
-        "Prompt Engineering",
-        "LLM Evaluation",
-        "LangChain"
-      ],
-      "className": "md:col-span-8"
-    },
-    {
-      "title": "Models & ML",
-      "skills": [
-        "Claude",
-        "Gemini",
-        "ElevenLabs",
-        "Whisper",
-        "Hugging Face",
-        "PyTorch",
-        "Scikit-learn",
-        "OpenCV",
-        "MediaPipe"
-      ],
-      "className": "md:col-span-5"
-    },
-    {
-      "title": "Web & Backend",
-      "skills": [
-        "React",
-        "Next.js",
-        "FastAPI",
-        "Flask",
-        "Express.js",
-        "WebSockets",
-        "REST APIs",
-        "OAuth 2.0",
-        "Tailwind CSS"
-      ],
-      "className": "md:col-span-7"
-    },
-    {
-      "title": "Data & Cloud",
-      "skills": [
-        "PostgreSQL",
-        "pgvector",
-        "LanceDB",
-        "ChromaDB",
-        "Supabase",
-        "Docker",
-        "Vercel"
-      ],
-      "className": "md:col-span-5"
-    },
-    {
-      "title": "Apps & Tooling",
-      "skills": [
-        "Electron",
-        "Jetpack Compose",
-        "Playwright",
-        "FFmpeg",
-        "Web Scraping",
-        "Git",
-        "GitHub Actions",
-        "pytest",
-        "Linux"
-      ],
-      "className": "md:col-span-7"
-    }
-  ],
   "contact": {
-    "text": "Currently seeking ML/AI and SWE internship roles. Feel free to reach out if you're looking for a developer, have a question, or just want to connect.",
+    "text": "Got an idea, a role or a question? Send it over.",
     "email": "yadavdeepender65@gmail.com",
-    "phone": "+91 7015878120",
     "linkedin": "linkedin.com/in/deepender25",
     "linkedinUrl": "https://www.linkedin.com/in/deepender25/",
     "instagram": "instagram.com/deepender.25",

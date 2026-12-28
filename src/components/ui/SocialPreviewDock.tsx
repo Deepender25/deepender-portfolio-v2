@@ -9,6 +9,7 @@ import {
   Check,
   Send,
 } from 'lucide-react';
+import { track } from '../../lib/track';
 import { GitHubActivity } from './GitHubActivity';
 
 export interface SocialProfile {
@@ -104,6 +105,7 @@ export function SocialPreviewDock({
     try {
       await navigator.clipboard.writeText(cleanEmail);
       setCopied(true);
+      track('email_copied', { place: 'intro' });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // fallback
@@ -325,7 +327,7 @@ export function SocialPreviewDock({
       </AnimatePresence>
 
       {/* ── Dock Buttons Bar ─────────────────────────────────────────── */}
-      <div className="flex items-center gap-2.5 md:gap-3.5">
+      <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
         {items.map((item) => {
           const isActive = activeTab === item.id;
           const Icon = item.icon;
@@ -359,14 +361,15 @@ export function SocialPreviewDock({
                   const stillInside = next instanceof Node && dockRef.current?.contains(next);
                   if (openedBy.current === 'focus' && !stillInside) scheduleClose();
                 }}
-                className={`relative flex items-center justify-center p-3 md:p-3.5 rounded-full transition-all duration-300 border ${
+                className={`relative flex items-center justify-center gap-2 px-4 py-3 text-[15px] font-medium md:px-5 md:py-3.5 md:text-base rounded-full transition-colors duration-300 ${
                   isActive
-                    ? 'bg-white text-black border-white scale-110 shadow-[0_0_20px_rgba(255,255,255,0.35)]'
-                    : 'glass-pill text-white/70 hover:text-white hover:border-white/30 hover:scale-105'
+                    ? 'bg-white text-black'
+                    : 'bg-white/[0.13] text-white hover:bg-white hover:text-black'
                 }`}
                 aria-label={`Open ${item.label}`}
               >
-                <Icon size={19} />
+                <Icon size={18} aria-hidden="true" />
+                {item.label}
               </a>
             </div>
           );

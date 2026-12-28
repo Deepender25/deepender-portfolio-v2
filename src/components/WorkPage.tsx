@@ -1,33 +1,56 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, ExternalLink, Github, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import portfolioData from '../data/portfolio.json';
+import { WORD, walk } from '../gl/lettering';
 import { navigate } from '../utils/navigation';
 import { useFocusTrap } from '../lib/focus-trap';
 import { useScrollLock } from '../lib/scroll-lock';
 import { projectPath, projectSlug } from '../seo/meta';
-import { canFallBack, projectClips } from '../lib/clips';
-import ProjectCover from './ui/ProjectCover';
+import type { Project } from './ui/ProjectMedia';
+import SatinBackdrop from './ui/SatinBackdrop';
 import CaseStudyArticle from './case-study/CaseStudyArticle';
+import { gutter, logoOf } from './case-study/kit';
 import { findCaseStudy } from '../data/case-studies';
-
-const pad = (value: number) => String(value).padStart(2, '0');
 
 interface WorkPageProps {
   slug: string;
   onClose: () => void;
 }
 
-const ghostPill =
-  'flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs text-white transition-all duration-300 hover:bg-white hover:text-black active:scale-95';
+const projects: Project[] = portfolioData.projects;
 
-/**
- * Full-screen case-study view rendered as an overlay route (/work/:slug).
- * Desktop shows the entire project in one viewport: identity on the left,
- * media on the right, navigation pinned to the bottom rail.
- */
+/** The name in the landing page's bar, as a plain line */
+const NAME = WORD.strokes.map((stroke) => {
+  let path = '';
+  walk(stroke, 8, (x, y) => { path += `${path ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; });
+  return path;
+}).join('');
+
+/** One way along the bottom bar: the neighbour's logo and name */
+function Step({ to, back = false }: { to: Project; back?: boolean }) {
+  const mark = logoOf(to.title), Arrow = back ? ArrowLeft : ArrowRight;
+  return (
+    <a
+      href={projectPath(to)}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigate(projectPath(to));
+      }}
+      className={`group flex h-full min-w-0 items-center gap-2.5 rounded-xl outline-offset-[-4px] focus-visible:outline-2 focus-visible:outline-white/70 md:gap-3.5 ${back ? 'justify-self-start' : 'flex-row-reverse justify-self-end text-right'}`}
+    >
+      <Arrow size={18} aria-hidden="true" className={`shrink-0 text-white/60 transition-[transform,color] duration-300 group-hover:text-white ${back ? 'group-hover:-translate-x-1' : 'group-hover:translate-x-1'}`} />
+      {mark && <img src={mark} width={360} height={360} alt="" draggable={false} className={`w-[42px] shrink-0 transition-transform duration-300 group-hover:rotate-0 group-hover:scale-110 max-[420px]:hidden ${back ? '-rotate-6' : 'rotate-6'}`} />}
+      <span className="min-w-0 truncate font-display text-base font-medium tracking-tight text-white/85 transition-colors group-hover:text-white md:text-lg">
+        <span className="sr-only">{back ? 'Previous project: ' : 'Next project: '}</span>{to.title}
+      </span>
+    </a>
+  );
+}
+
+/** A project's page, laid over the landing page as a route of its own (/work/:slug) on the same satin cloth. */
 export default function WorkPage({ slug, onClose }: WorkPageProps) {
-  const projects = portfolioData.projects;
   const index = Math.max(0, projects.findIndex((p) => projectSlug(p.title) === slug));
   const project = projects[index];
   const trapRef = useFocusTrap<HTMLDivElement>(Boolean(project));
@@ -42,34 +65,11 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  /* Vertical footage is letterboxed instead of cropped — detected from the clip itself.
-     Stored as the clip URL so a stale result can never apply to another project. */
-  const [portraitClip, setPortraitClip] = useState<string | null>(null);
-
-  /* Playlist position, and whether remote clips failed (use the local clip) */
-  const [clipAt, setClipAt] = useState(0);
-  const [fallback, setFallback] = useState(false);
-
-  /* Reset inner scroll and the playlist when hopping between case studies */
+  /* Every project is read from its top */
   const mainRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
-    setClipAt(0);
-    setFallback(false);
-  }, [slug]);
+  useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [slug]);
 
   if (!project) return null;
-
-  // Projects with a long-form write-up get the scrolling article instead of the one-screen view
-  const study = findCaseStudy(slug);
-
-  const clips = projectClips(project, fallback);
-  const isPlaylist = clips.length > 1;
-  // Modulo keeps the index valid for the one render before the slug reset lands
-  const current = clips.length ? clips[clipAt % clips.length] : null;
-
-  const prev = projects[(index - 1 + projects.length) % projects.length];
-  const next = projects[(index + 1) % projects.length];
 
   return (
     <motion.div
@@ -81,164 +81,39 @@ export default function WorkPage({ slug, onClose }: WorkPageProps) {
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-[90] flex h-[100dvh] flex-col bg-[#030303] text-white"
     >
-      {/* ── Top bar ─────────────────────────────────────────────────── */}
-      <header className="shrink-0 border-b border-white/[0.08]">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4 md:px-12">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-white/70 transition-all duration-300 hover:bg-white hover:text-black active:scale-95"
-          >
-            <ArrowLeft size={13} />
-            All work
+      {/* The landing page's bar. It fades the page out under it instead of blurring it, which would cost a lot on every scrolled frame */}
+      <header className="absolute inset-x-0 top-0 z-20">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-6 top-0 bg-[linear-gradient(to_bottom,rgb(10_10_11/0.97)_48%,rgb(10_10_11/0.8)_68%,transparent)]" />
+        <div className={`relative flex h-[64px] items-center justify-between md:h-[72px] ${gutter}`}>
+          <a href="/" onClick={(event) => { event.preventDefault(); onClose(); }} aria-label="Deepender, back to the main page" className="rounded-lg outline-offset-8 focus-visible:outline-2 focus-visible:outline-white/70">
+            <svg viewBox="-60 -350 1400 540" aria-hidden="true" className="block w-[112px] overflow-visible md:w-[132px]">
+              <path d={NAME} transform="rotate(-3.44 640 -80)" fill="none" stroke="#fff" strokeWidth="44" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+          <button type="button" onClick={onClose} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2b2b2e] px-5 text-[15px] font-semibold text-white transition-[scale,background-color] duration-300 hover:scale-[1.06] hover:bg-[#3a3a3e] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70">
+            <ArrowLeft size={17} aria-hidden="true" />All work
           </button>
-          <p className="font-mono text-xs tracking-widest text-white/40" aria-live="polite">
-            {pad(index + 1)} / {pad(projects.length)}
-          </p>
         </div>
       </header>
 
-      {study ? (
-        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {/* Keyed by project, so stepping to the next case study starts with fresh video state */}
-          <Fragment key={slug}>
-            <CaseStudyArticle project={project} study={study} index={index} scrollRoot={mainRef} />
-          </Fragment>
-        </main>
-      ) : (
-      /* ── Main — single viewport on desktop, scrollable on mobile ── */
-      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
-        <div className="mx-auto grid h-full w-full max-w-7xl grid-cols-1 items-center gap-8 px-6 py-8 md:grid-cols-12 md:gap-10 md:px-12 md:py-4">
-          {/* Identity */}
-          <div className="md:col-span-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/40">
-              Project {pad(index + 1)} - {project.category ?? project.tech[0]}
-            </p>
-            <h1 className="mt-4 font-display text-[clamp(2.2rem,4.6vw,4.4rem)] font-medium uppercase leading-[0.98] tracking-tight text-gradient">
-              {project.title}
-            </h1>
-            <p className="mt-5 max-w-xl text-sm font-light leading-relaxed text-white/60 md:text-base lg:line-clamp-5">
-              {project.description}
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {project.github !== '#' && (
-                <a href={project.github} target="_blank" rel="noreferrer" className={ghostPill}>
-                  <Github size={14} />
-                  {(project as { githubLabel?: string }).githubLabel ?? 'Source Code'}
-                </a>
-              )}
-              {project.live !== '#' && (
-                <a
-                  href={project.live}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition-all duration-300 hover:bg-white/90 active:scale-95"
-                >
-                  Live Site
-                  <ExternalLink size={13} />
-                </a>
-              )}
-              {project.msStore && project.msStore !== '#' && (
-                <a href={project.msStore} target="_blank" rel="noreferrer" className={ghostPill}>
-                  <Store size={14} />
-                  Microsoft Store
-                </a>
-              )}
-            </div>
-          </div>
-
-          {/* Media + stack */}
-          <div className="md:col-span-7">
-            <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-white/[0.08] bg-black shadow-[0_32px_90px_rgba(0,0,0,0.55)]">
-              {current ? (
-                <video
-                  key={current.src}
-                  src={current.src}
-                  poster={current.poster || project.poster}
-                  controls
-                  autoPlay
-                  muted
-                  loop={!isPlaylist}
-                  onEnded={isPlaylist ? () => setClipAt((at) => (at + 1) % clips.length) : undefined}
-                  onError={() => canFallBack(project) && setFallback(true)}
-                  playsInline
-                  onLoadedMetadata={(event) => {
-                    const el = event.currentTarget;
-                    setPortraitClip(el.videoHeight > el.videoWidth ? current.src : null);
-                  }}
-                  className={`absolute inset-0 h-full w-full ${
-                    portraitClip === current.src ? 'object-contain' : 'object-cover'
-                  }`}
-                />
-              ) : (
-                /* No recorded demo yet: a locally drawn cover instead of GitHub's flaky preview image */
-                <ProjectCover
-                  size="large"
-                  title={project.title}
-                  category={project.category}
-                  tech={project.tech}
-                  github={project.github}
-                  icon={project.icon}
-                />
-              )}
-            </div>
-
-            {/* Stack chips ride along under the media */}
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/35">
-                Stack
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {project.tech.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-white/50"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
+      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <div className="relative min-h-full">
+          <SatinBackdrop />
+          <div className="relative">
+            {/* Keyed by project, so the next one starts with fresh stickers and video */}
+            <Fragment key={slug}>
+              <CaseStudyArticle project={project} study={findCaseStudy(slug)} scrollRoot={mainRef} />
+            </Fragment>
           </div>
         </div>
       </main>
-      )}
 
-      {/* ── Bottom rail — previous / next ───────────────────────────── */}
-      <footer className="shrink-0 border-t border-white/[0.08]">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-2 divide-x divide-white/[0.08] px-6 md:px-12">
-          <button
-            type="button"
-            onClick={() => navigate(projectPath(prev))}
-            className="group flex items-center gap-3 py-4 pr-4 text-left"
-          >
-            <ArrowLeft size={15} className="shrink-0 text-white/35 transition-all duration-300 group-hover:-translate-x-0.5 group-hover:text-white" />
-            <span className="min-w-0">
-              <span className="block font-mono text-[9px] uppercase tracking-[0.25em] text-white/35">
-                Previous
-              </span>
-              <span className="block truncate font-display text-sm font-medium uppercase tracking-tight text-white/75 transition-colors group-hover:text-white">
-                {prev.title}
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(projectPath(next))}
-            className="group flex items-center justify-end gap-3 py-4 pl-4 text-right"
-          >
-            <span className="min-w-0">
-              <span className="block font-mono text-[9px] uppercase tracking-[0.25em] text-white/35">
-                Next
-              </span>
-              <span className="block truncate font-display text-sm font-medium uppercase tracking-tight text-white/75 transition-colors group-hover:text-white">
-                {next.title}
-              </span>
-            </span>
-            <ArrowRight size={15} className="shrink-0 text-white/35 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-white" />
-          </button>
-        </div>
+      {/* Previous and next, always at hand */}
+      <footer className="relative z-10 shrink-0 border-t border-white/15 bg-[#0b0b0c]">
+        <nav aria-label="Projects" className={`grid h-[60px] grid-cols-2 items-center gap-6 md:h-[68px] ${gutter}`}>
+          <Step to={projects[(index - 1 + projects.length) % projects.length]} back />
+          <Step to={projects[(index + 1) % projects.length]} />
+        </nav>
       </footer>
     </motion.div>
   );

@@ -1,66 +1,63 @@
 import { Fragment, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight, Sparkles, type LucideIcon } from 'lucide-react';
-import { cn } from '../../lib/utils';
-import type { CaseStudyDiagram, DiagramItem, FlowBox, IconName } from '../../data/case-studies';
-import { ICONS } from './icons';
+import type { CaseStudyDiagram, DiagramItem, FlowBox } from '../../data/case-studies';
+import { Hook } from '../ui/StickerPile';
+import { Cord, Knob, Label, Ring, Slapped, toolSrc, toolsIn } from './kit';
 
 /*
- * Data-driven diagrams for the case studies, drawn with plain markup so they
- * stay sharp, readable on phones, themeable and searchable. The accent colour
- * comes from the article's --accent variable.
+ * The case studies' diagrams, all from the same few things: die-cut labels, brass rings and a cord that joins them in order.
+ * They are plain markup, so they stay sharp, can be read aloud and stack on a phone. Nothing in them moves.
  */
 
-const card = 'rounded-2xl border border-white/[0.08] bg-white/[0.025]';
-const mono = 'font-mono text-[10px] uppercase tracking-[0.25em] text-white/40';
+/** No two labels hang quite alike */
+const TILT = [1.6, 0.9, 1.9, 1.1, 1.5, 0.8, 1.7, 1.2];
 
-const iconFor = (name?: IconName): LucideIcon => (name && ICONS[name]) || Sparkles;
+/** One tool sticker for each part that names a tool, never the same one twice in a diagram. */
+const stickersFor = (items: { title: string; text?: string }[]) => {
+  const used = new Set<string>();
+  return items.map(({ title, text }) => {
+    const tool = [...toolsIn(title), ...toolsIn(text ?? '').filter((name) => name !== 'github')].find((name) => !used.has(name));
+    if (tool) used.add(tool);
+    return tool;
+  });
+};
 
-function IconChip({ name, accent = false }: { name?: IconName; accent?: boolean }) {
-  const Icon = iconFor(name);
+/* ── Steps on a line: the timeline and the loop ────────────────────────── */
+
+const COLUMNS: Record<number, string> = { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' };
+
+/** Where the ring of a label sits, from the label's left edge */
+const RING = 23;
+
+function Line({ steps }: { steps: DiagramItem[] }) {
+  const cols = steps.length === 4 || steps.length > 6 ? 4 : steps.length === 2 ? 2 : 3;
+  const tools = stickersFor(steps);
   return (
-    <span
-      className={cn(
-        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
-        accent ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]' : 'border-white/[0.1] bg-white/[0.04] text-white/75',
-      )}
-    >
-      <Icon size={16} strokeWidth={1.6} />
-    </span>
-  );
-}
-
-/* ── Timeline: ordered stages, alternating sides on wide screens ───────── */
-
-function Timeline({ steps }: { steps: DiagramItem[] }) {
-  return (
-    <ol className="relative">
-      <span aria-hidden className="absolute bottom-5 left-[19px] top-5 w-px bg-gradient-to-b from-white/5 via-white/20 to-white/5 md:left-1/2" />
+    <ol className={`grid gap-x-7 gap-y-9 pt-3 lg:gap-y-14 ${COLUMNS[cols]}`}>
       {steps.map((step, i) => {
-        const left = i % 2 === 0;
+        const last = i === steps.length - 1, rowEnd = last || i % cols === cols - 1;
+        // The last label of a row lets the cord run on to the end of the row
+        const rest = cols - 1 - (i % cols);
         return (
-          <li
-            key={`${i}-${step.title}`}
-            className="relative grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-4 pb-5 last:pb-0 md:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] md:gap-x-0 md:pb-0 md:[&:not(:first-child)]:-mt-6"
-          >
-            <span
-              aria-hidden
-              className="relative z-10 col-start-1 row-start-1 flex h-10 w-10 items-center justify-center justify-self-center rounded-full border border-[var(--accent)]/40 bg-[#0a0a0a] font-mono text-xs text-[var(--accent)] md:col-start-2"
-            >
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <div className={cn('col-start-2 row-start-1', left ? 'md:col-start-1 md:pr-6' : 'md:col-start-3 md:pl-6')}>
-              <div className={cn(card, 'p-5 md:p-6')}>
-                <div className="flex items-center gap-3">
-                  <IconChip name={step.icon} accent={step.accent} />
-                  {step.phase && <span className={mono}>{step.phase}</span>}
-                </div>
-                <h3 className="mt-4 font-display text-lg font-medium tracking-tight text-white md:text-xl">
-                  <span className="sr-only">Stage {i + 1}: </span>
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/55">{step.text}</p>
-              </div>
+          <li key={`${i}-${step.title}`} className="relative">
+            {/* On a wide screen a washing line from hook to hook, on a phone one cord from the first label down to the last */}
+            {!last && <Cord d="M50 0V100" className="left-[22px] top-0 h-[calc(100%+36px)] w-[2px] lg:hidden" />}
+            <Cord
+              d={rowEnd ? 'M0 0Q60 90 100 0' : 'M0 0Q50 100 100 0'}
+              className="top-0 h-[34px] max-lg:hidden"
+              style={{ left: RING, width: rowEnd ? `calc(${rest + 1} * 100% + ${rest * 28}px - ${RING + 8}px)` : 'calc(100% + 28px)' }}
+            />
+            {i % cols === 0 && <><Cord d="M0 0Q50 60 100 0" className="-left-[22px] top-0 h-[8px] w-[45px] max-lg:hidden" /><Knob className="-left-[22px] top-0 max-lg:hidden" /></>}
+            {rowEnd && <span aria-hidden="true" className="absolute top-0 max-lg:hidden" style={{ left: `calc(${rest + 1} * 100% + ${rest * 28}px - 8px)` }}><Knob /></span>}
+
+            <div className="relative w-fit max-w-full lg:max-w-[calc(100%-26px)]" style={{ rotate: `${TILT[i % TILT.length]}deg`, transformOrigin: `${RING}px 0` }}>
+              <Ring className="-top-[12px] left-[11px]" />
+              <Label paper={step.accent} className="px-4 pb-3 pt-4">
+                {step.phase && <p className={`text-sm leading-snug ${step.accent ? 'text-black/65' : 'text-white/65'}`}>{step.phase}</p>}
+                <h3 className="text-balance font-display text-[1.15rem] font-medium leading-tight tracking-tight md:text-[1.25rem]"><span className="sr-only">Step {i + 1}: </span>{step.title}</h3>
+                {tools[i] && <Slapped src={toolSrc(tools[i]!)} className="absolute -right-5 -top-6 w-[46px] rotate-[9deg]" />}
+              </Label>
             </div>
+            <p className="mt-4 max-w-[34rem] text-pretty text-[15px] leading-relaxed text-white/80 max-lg:pl-[46px] lg:pl-1.5 lg:pr-2">{step.text}</p>
           </li>
         );
       })}
@@ -68,101 +65,131 @@ function Timeline({ steps }: { steps: DiagramItem[] }) {
   );
 }
 
-/* ── Grid: capability or feature cards ─────────────────────────────────── */
-
-const GRID_COLUMNS = {
-  2: 'sm:grid-cols-2',
-  3: 'sm:grid-cols-2 lg:grid-cols-3',
-  4: 'sm:grid-cols-2 lg:grid-cols-4',
-} as const;
-
-function Grid({ items, columns }: { items: DiagramItem[]; columns?: 2 | 3 | 4 }) {
-  const cols = columns ?? (items.length % 4 === 0 && items.length > 4 ? 4 : items.length === 4 || items.length === 2 ? 2 : 3);
-  const compact = cols === 4;
+function Loop({ steps, returnLabel, branches }: { steps: DiagramItem[]; returnLabel?: string; branches?: DiagramItem[] }) {
   return (
-    <ul className={cn('grid gap-3', GRID_COLUMNS[cols])}>
+    <div>
+      <Line steps={steps} />
+      {/* The cord goes back under the row to the first label, or on a phone just turns around */}
+      {returnLabel && (
+        <div className="relative mb-6 mt-5 flex h-[52px] items-end" style={{ paddingLeft: RING }}>
+          <span className="relative h-[40px] w-10 shrink-0 lg:w-auto lg:flex-1">
+            <Cord d="M0 8C0 75 25 100 100 100" className="inset-0 h-full w-full" />
+            <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true" className="absolute -left-[10px] -top-[4px] overflow-visible"><path d="M3 12L10 2L17 12" fill="none" stroke="#000" strokeOpacity=".4" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /><path d="M3 12L10 2L17 12" fill="none" stroke="#cfcabd" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+          <p className="translate-y-1/2 px-4 font-display text-base font-medium tracking-tight text-white md:text-lg">{returnLabel}</p>
+          <span className="relative h-[40px] flex-1 max-lg:hidden" style={{ marginRight: `calc(${100 / steps.length}% - ${RING}px)` }}><Cord d="M0 100C75 100 100 75 100 0" className="inset-0 h-full w-full" /></span>
+        </div>
+      )}
+      {branches && branches.length > 0 && (
+        <ul className="mt-10 grid gap-x-10 border-b border-white/15 md:grid-cols-2">
+          {branches.map((branch, i) => (
+            <li key={`${i}-${branch.title}`} className="border-t border-white/15 py-4 text-base leading-relaxed text-white/75"><strong className="font-medium text-white">{branch.title}</strong> {branch.text}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ── Grid: not a diagram but a list, set as one ────────────────────────── */
+
+function Grid({ items }: { items: DiagramItem[] }) {
+  // Few things read as lines of a table, many as two columns
+  if (items.length < 7) {
+    return (
+      <ul className="border-b border-white/15">
+        {items.map((item, i) => (
+          <li key={`${i}-${item.title}`} className="grid gap-x-10 gap-y-1.5 border-t border-white/15 py-4 md:grid-cols-[1fr_1.55fr]">
+            <h3 className="font-display text-[1.25rem] font-medium leading-tight tracking-tight text-white md:text-[1.4rem]">{item.phase && <span className="mb-1 block font-sans text-sm font-normal tracking-normal text-white/60">{item.phase}</span>}{item.title}</h3>
+            <p className="text-pretty text-base leading-relaxed text-white/75 md:self-center">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <ul className={`grid gap-x-12 md:grid-cols-2 ${items.length % 3 ? '' : 'xl:grid-cols-3 xl:gap-x-9'}`}>
       {items.map((item, i) => (
-        <li key={`${i}-${item.title}`} className={cn(card, compact ? 'p-5' : 'flex flex-col gap-4 p-5 md:p-6')}>
-          <IconChip name={item.icon} accent={item.accent} />
-          <div className={compact ? 'mt-4' : undefined}>
-            {item.phase && <p className={cn(mono, 'mb-2')}>{item.phase}</p>}
-            <h3 className={cn('font-display font-medium leading-snug tracking-tight text-white', compact ? 'text-base' : 'text-base md:text-lg')}>{item.title}</h3>
-            <p className={cn('text-sm leading-relaxed text-white/55', compact ? 'mt-1.5' : 'mt-2')}>{item.text}</p>
-          </div>
+        <li key={`${i}-${item.title}`} className="border-t border-white/15 pb-7 pt-5">
+          <h3 className="font-display text-[1.35rem] font-medium leading-tight tracking-[-0.02em] text-white md:text-[1.5rem]">{item.title}</h3>
+          <p className="mt-2 text-pretty text-base leading-relaxed text-white/75">{item.text}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-/* ── Flow: a vertical flow chart with optional parallel branches ───────── */
+/* ── Flow: from an input down to an outcome, with paths side by side ───── */
 
-function Box({ box, compact = false, className }: { box: FlowBox; compact?: boolean; className?: string }) {
-  const accent = box.tone === 'accent';
+type Row = Extract<CaseStudyDiagram, { type: 'flow' }>['rows'][number];
+
+function Box({ box, tilt, tool, mark, branch = false }: { box: FlowBox; tilt: number; tool?: string; mark?: string; branch?: boolean }) {
+  const key = box.tone === 'accent';
   return (
-    <div
-      className={cn(
-        'w-full rounded-2xl border py-3 text-center',
-        compact ? 'border-white/[0.08] bg-white/[0.02] px-2.5 sm:px-4' : 'px-4',
-        !compact && (accent ? 'border-[var(--accent)]/45 bg-[var(--accent)]/[0.08]' : 'border-white/[0.12] bg-white/[0.035]'),
-        className,
-      )}
-    >
-      <p className={cn('text-sm font-medium leading-snug', accent ? 'text-[var(--accent)]' : 'text-white')}>{box.title}</p>
-      {box.sub && <p className="mt-1 text-xs leading-snug text-white/50">{box.sub}</p>}
+    <div className="relative w-fit max-w-full max-md:!origin-[23px_0] md:mx-auto" style={{ rotate: `${tilt}deg`, transformOrigin: '50% 0' }}>
+      <Ring className="-top-[12px] left-[11px] md:left-1/2 md:-translate-x-1/2" />
+      <Label paper={key} className={`px-5 pb-3 pt-4 md:text-center ${branch ? '' : 'md:min-w-[250px]'}`}>
+        <p className="text-balance font-display text-[1.1rem] font-medium leading-tight tracking-tight md:text-[1.2rem]">{box.title}</p>
+        {box.sub && <p className={`mt-1 text-balance text-sm leading-snug ${key ? 'text-black/65' : 'text-white/70'}`}>{box.sub}</p>}
+        {(key && mark) || tool ? <Slapped src={key && mark ? mark : toolSrc(tool!)} className={`absolute -right-6 -top-6 rotate-[9deg] ${key && mark ? 'w-[62px]' : 'w-[46px]'}`} /> : null}
+      </Label>
     </div>
   );
 }
 
-/** Vertical connector with an arrowhead */
-function Down({ label }: { label?: string }) {
-  return (
-    <div aria-hidden className="flex flex-col items-center py-1">
-      <span className="h-5 w-px bg-white/25" />
-      {label && <span className="my-1 font-mono text-[9px] uppercase tracking-[0.25em] text-white/35">{label}</span>}
-      <ChevronDown size={14} className="-mt-1.5 text-white/40" />
-    </div>
-  );
-}
+/** Some words belong where the paths split, some where they meet again */
+const joins = (label?: string) => Boolean(label && /^(Combined|Both|In parallel)/.test(label));
 
-function Fan({ boxes, label, last }: { boxes: FlowBox[]; label?: string; last: boolean }) {
-  const inset = `${50 / boxes.length}%`;
-  return (
-    <div className="w-full">
-      <div className="relative grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${boxes.length}, minmax(0, 1fr))` }}>
-        <span aria-hidden className="absolute top-0 h-px bg-white/25" style={{ left: inset, right: inset }} />
-        {!last && <span aria-hidden className="absolute bottom-0 h-px bg-white/25" style={{ left: inset, right: inset }} />}
-        {boxes.map((box, i) => (
-          <div key={`${i}-${box.title}`} className="flex flex-col items-center">
-            <span aria-hidden className="h-4 w-px bg-white/25" />
-            <Box box={box} compact className="h-full" />
-            {!last && <span aria-hidden className="h-4 w-px bg-white/25" />}
-          </div>
-        ))}
-      </div>
-      {!last && <Down label={label} />}
-    </div>
-  );
-}
+const Trunk = ({ label, first }: { label?: string; first?: boolean }) => (
+  <div className={`relative ${label ? 'h-[52px]' : first ? 'h-[26px]' : 'h-[34px]'}`}>
+    <Cord d="M50 0V100" className="left-[22px] top-0 h-full w-[2px] md:left-[calc(50%-1px)]" />
+    {label && <p className="absolute left-[46px] top-1/2 -translate-y-1/2 text-[15px] text-white/75 md:left-[calc(50%+22px)]">{label}</p>}
+  </div>
+);
 
-function Flow({ rows }: { rows: Extract<CaseStudyDiagram, { type: 'flow' }>['rows'] }) {
+function Flow({ rows, mark }: { rows: Row[]; mark?: string }) {
+  const tools = stickersFor(rows.flatMap((row) => ('fan' in row ? row.fan : [row])).map(({ title, sub }) => ({ title, text: sub })));
+  let at = 0;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-center">
+    <div className="mx-auto max-w-[860px] pr-5 pt-3 md:pr-0">
       {rows.map((row, i) => {
-        const last = i === rows.length - 1;
-        const nextIsFan = !last && 'fan' in rows[i + 1];
-        if ('fan' in row) {
+        const last = i === rows.length - 1, start = at, fan = 'fan' in row ? row.fan : null;
+        at += fan ? fan.length : 1;
+        if (!fan) {
+          const box = row as FlowBox, next = rows[i + 1];
           return (
             <Fragment key={i}>
-              <Fan boxes={row.fan} label={row.label} last={last} />
+              <Box box={box} tilt={i % 2 ? -0.7 : 0.8} tool={tools[start]} mark={mark} />
+              {!last && !('fan' in next) && <Trunk />}
             </Fragment>
           );
         }
+        const label = (row as { label?: string }).label, after = joins(label);
+        const middle = (n: number) => ((n + 0.5) / fan.length) * 100;
         return (
-          <div key={i} className="flex w-full flex-col items-center">
-            <Box box={row} className={row.tone === 'accent' ? 'max-w-md' : 'max-w-sm'} />
-            {/* Into a fan: a plain stem; the fan draws its own split line */}
-            {!last && (nextIsFan ? <span aria-hidden className="h-5 w-px bg-white/25" /> : <Down />)}
+          <div key={i}>
+            {i > 0 && <Trunk first label={after ? undefined : label} />}
+            <div className="relative">
+              {/* On a phone the paths branch off the cord that runs down beside them */}
+              {!last && <Cord d="M50 0V100" className="left-[22px] top-0 h-full w-[2px] md:hidden" />}
+              {i > 0 && fan.map((box, n) => <Fragment key={box.title}><Cord d={`M50 0C50 60 ${middle(n)} 35 ${middle(n)} 100`} className="inset-x-0 top-0 h-[44px] w-full max-md:hidden" /></Fragment>)}
+              <div className={`${i > 0 ? 'md:pt-[44px]' : ''} ${last ? '' : 'md:pb-[44px]'}`}>
+                <div className="flex flex-col gap-6 max-md:pt-2 md:flex-row md:gap-0">
+                  {fan.map((box, n) => (
+                    <div key={box.title} className="relative max-md:pl-[44px] md:flex md:flex-1 md:basis-0 md:flex-col md:px-2.5">
+                      <Cord d="M0 0C0 70 40 100 100 100" className="-top-[10px] left-[23px] h-[10px] w-[44px] md:hidden" />
+                      {last && n < fan.length - 1 && <Cord d="M50 0V100" className="-top-[10px] left-[22px] h-[calc(100%+24px)] w-[2px] md:hidden" />}
+                      <Box box={box} branch tilt={[0.9, -0.7, 0.6][n]} tool={tools[start + n]} />
+                      {/* A short box still reaches the point where the paths meet */}
+                      {!last && <span className="relative min-h-0 flex-1 max-md:hidden"><Cord d="M50 0V100" className="left-[calc(50%-1px)] top-0 h-full w-[2px]" /></span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {!last && fan.map((box, n) => <Fragment key={box.title}><Cord d={`M${middle(n)} 0C${middle(n)} 65 50 40 50 100`} className="inset-x-0 bottom-0 h-[44px] w-full max-md:hidden" /></Fragment>)}
+            </div>
+            {!last && !('fan' in rows[i + 1]) && <Trunk first label={after ? label : undefined} />}
+            {!last && 'fan' in rows[i + 1] && after && <Trunk first label={label} />}
           </div>
         );
       })}
@@ -170,110 +197,60 @@ function Flow({ rows }: { rows: Extract<CaseStudyDiagram, { type: 'flow' }>['row
   );
 }
 
-/* ── Loop: a repeating cycle with optional side branches ───────────────── */
-
-function Loop({ steps, returnLabel, branches }: { steps: DiagramItem[]; returnLabel?: string; branches?: DiagramItem[] }) {
-  const cols = steps.length >= 5 ? 'md:grid-cols-5' : steps.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3';
-  const inset = `${50 / steps.length}%`;
-  return (
-    <div>
-      <ol className={cn('grid gap-3 md:gap-5', cols)}>
-        {steps.map((step, i) => (
-          <li key={`${i}-${step.title}`} className="relative">
-            <div className={cn(card, 'h-full p-5')}>
-              <div className="flex items-center justify-between">
-                <IconChip name={step.icon} accent={step.accent} />
-                <span className="font-mono text-[10px] text-white/30">{String(i + 1).padStart(2, '0')}</span>
-              </div>
-              <h3 className="mt-4 font-display text-lg font-medium tracking-tight text-white">{step.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/55">{step.text}</p>
-            </div>
-            {i < steps.length - 1 && (
-              <>
-                <ChevronRight aria-hidden size={16} className="absolute -right-[15px] top-1/2 hidden -translate-y-1/2 text-white/35 md:block" />
-                <ChevronDown aria-hidden size={16} className="mx-auto -mb-1 mt-1 text-white/35 md:hidden" />
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {returnLabel && (
-        <>
-          <div aria-hidden className="relative hidden h-9 rounded-b-2xl border-x border-b border-dashed border-white/20 md:block" style={{ marginLeft: inset, marginRight: inset }}>
-            <span className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#030303] px-3 font-mono text-[10px] uppercase tracking-[0.25em] text-white/40">
-              {returnLabel}
-            </span>
-          </div>
-          <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-white/40 md:hidden">{returnLabel}</p>
-        </>
-      )}
-
-      {branches && branches.length > 0 && (
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          {branches.map((branch, i) => {
-            const Icon = iconFor(branch.icon);
-            return (
-              <div key={`${i}-${branch.title}`} className="flex items-start gap-3 rounded-2xl border border-dashed border-white/15 px-5 py-4">
-                <Icon size={16} className="mt-0.5 shrink-0 text-white/50" />
-                <p className="text-sm leading-relaxed text-white/60">
-                  <span className="text-white">{branch.title}</span> {branch.text}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ── Layers: architecture from the people who use it to its foundations ─ */
+/* ── Layers: a sign of several boards, hung one under the other ────────── */
 
 function Layers({ layers }: { layers: Extract<CaseStudyDiagram, { type: 'layers' }>['layers'] }) {
+  const tools = stickersFor(layers.flatMap((layer) => layer.parts));
+  let at = 0;
   return (
-    <div>
-      {layers.map((layer, i) => (
-        <div key={layer.label}>
-          {i > 0 && (
-            <div aria-hidden className="flex justify-center">
-              <span className="h-7 w-px bg-gradient-to-b from-white/30 to-white/10" />
-            </div>
-          )}
-          <div className="rounded-3xl border border-white/[0.08] bg-white/[0.015] p-3 sm:p-4">
-            <p className={cn(mono, 'px-2 pb-3 pt-1')}>{layer.label}</p>
-            <div className={cn('grid gap-2 sm:gap-3', layer.parts.length === 2 ? 'sm:grid-cols-2' : layer.parts.length >= 3 ? 'sm:grid-cols-3' : '')}>
-              {layer.parts.map((part, i) => (
-                <div
-                  key={`${i}-${part.title}`}
-                  className={cn(
-                    'flex items-start gap-3 rounded-2xl border p-4',
-                    part.accent ? 'border-[var(--accent)]/35 bg-[var(--accent)]/[0.06]' : 'border-white/[0.08] bg-white/[0.03]',
-                  )}
-                >
-                  <IconChip name={part.icon} accent={part.accent} />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-white">{part.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-white/50">{part.text}</p>
-                  </div>
-                </div>
-              ))}
+    <div className="relative pt-[92px]">
+      {/* One hook holds the whole sign */}
+      <Hook style={{ left: 'calc(50% - 24px)', top: '-58px', width: '48px' }} />
+      <Cord d="M50 0L0 100M50 0L100 100" className="left-[40px] right-[40px] top-[22px] h-[70px] w-[calc(100%-80px)]" />
+      <Hook front style={{ left: 'calc(50% - 24px)', top: '-58px', width: '48px' }} />
+      {layers.map((layer, i) => {
+        const start = at;
+        at += layer.parts.length;
+        return (
+          <div key={layer.label}>
+            {i > 0 && <div className="relative h-[38px]"><Cord d="M50 0V100" className="-top-3 left-[39px] h-[62px] w-[2px]" /><Cord d="M50 0V100" className="-top-3 right-[39px] h-[62px] w-[2px]" /></div>}
+            <div className="relative">
+              <Ring className="-top-[2px] left-[28px]" /><Ring className="-top-[2px] right-[28px]" />
+              {i < layers.length - 1 && <><Ring className="-bottom-[2px] left-[28px]" /><Ring className="-bottom-[2px] right-[28px]" /></>}
+              <Label className="grid gap-x-10 gap-y-5 px-6 py-9 md:px-9 lg:grid-cols-[150px_1fr]">
+                <h3 className="text-balance font-display text-[1.4rem] font-medium leading-tight tracking-[-0.02em]">{layer.label}</h3>
+                <ul className={`grid gap-x-9 gap-y-5 ${layer.parts.length > 2 ? 'sm:grid-cols-3' : layer.parts.length === 2 ? 'sm:grid-cols-2' : ''}`}>
+                  {layer.parts.map((part, n) => {
+                    const tool = tools[start + n];
+                    return (
+                      <li key={part.title} className="relative min-w-0">
+                        <p className="flex items-center gap-2 font-display text-lg font-medium leading-tight tracking-tight">
+                          {part.accent ? <span className="-my-1 rounded-lg bg-[#f4f4f3] px-2.5 py-1 text-[#0b0b0c]">{part.title}</span> : part.title}
+                          {tool && <Slapped src={toolSrc(tool)} className="-my-3 w-[42px] rotate-6" />}
+                        </p>
+                        <p className="mt-2 text-[15px] leading-relaxed text-white/75">{part.text}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Label>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
-export function Diagram({ diagram }: { diagram: CaseStudyDiagram }): ReactNode {
+/** `mark` is the project's logo sticker, for the outcome of a flow. */
+export function Diagram({ diagram, mark }: { diagram: CaseStudyDiagram; mark?: string }): ReactNode {
   switch (diagram.type) {
     case 'timeline':
-      return <Timeline steps={diagram.steps} />;
+      return <Line steps={diagram.steps} />;
     case 'grid':
-      return <Grid items={diagram.items} columns={diagram.columns} />;
+      return <Grid items={diagram.items} />;
     case 'flow':
-      return <Flow rows={diagram.rows} />;
+      return <Flow rows={diagram.rows} mark={mark} />;
     case 'loop':
       return <Loop steps={diagram.steps} returnLabel={diagram.returnLabel} branches={diagram.branches} />;
     case 'layers':

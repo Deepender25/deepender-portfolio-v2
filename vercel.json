@@ -23,7 +23,7 @@
       "destination": "/work/:slug/index.html"
     },
     {
-      "source": "/:section(about|skills|experience|projects|contact|resume)",
+      "source": "/:section(about|experience|projects|contact|resume)",
       "destination": "/index.html"
     }
   ],
@@ -37,6 +37,11 @@
       "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "deepender.vercel.app" }],
       "destination": "https://deepender.edgedrop.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/skills",
+      "destination": "/about",
       "permanent": true
     },
     {

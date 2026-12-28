@@ -34,7 +34,7 @@ const raresites: CaseStudy = {
   summary:
     'RareSites, also written Rare Sites, is a free library of website designs for people who build with AI. Every design is a finished, animated website with a video preview and one long prompt: the full brief a coding agent needs to build it, from layout, colours and fonts to every animation. Copy the prompt, paste it into an agent such as Claude Code, Cursor, Lovable or Bolt, and it builds the site. There is no account and nothing to pay.',
   facts: [
-    { label: 'Type', value: 'Website prompt library' },
+    { label: 'Type', value: 'Website design library' },
     { label: 'Year', value: '2026' },
     { label: 'Status', value: 'Live, growing' },
     { label: 'Price', value: 'Free, no account' },

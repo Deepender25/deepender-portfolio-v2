@@ -231,3 +231,49 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #444;
 }
+
+/* Project window: a card that springs up over the blurred page. */
+dialog.sheet {
+  margin: auto; color: inherit; background: none; padding: 0; border: 0; overflow: visible;
+  max-width: none; max-height: none; outline: none;
+  opacity: 0; transition: opacity 0.22s ease;
+}
+dialog.sheet[open] { opacity: 1; }
+dialog.sheet.closing { opacity: 0; transition-duration: 0.18s; }
+/* The card moves, not the dialog: a transform there would drag the fixed close button along. */
+.sheet-pane { transition: transform 0.5s linear(0, 0.36 9%, 0.8 20%, 1.06 32%, 1.09 40%, 1.02 57%, 0.99 72%, 1); }
+.closing .sheet-pane { transform: translateY(14px) scale(0.98); transition-duration: 0.18s; }
+dialog.sheet::backdrop { background: rgb(5 5 6 / 0.72); backdrop-filter: blur(16px); transition: opacity 0.25s ease; }
+dialog.sheet.closing::backdrop { opacity: 0; }
+@starting-style {
+  dialog.sheet[open] { opacity: 0; }
+  dialog.sheet[open] .sheet-pane { transform: translateY(28px) scale(0.965); }
+  dialog.sheet[open]::backdrop { opacity: 0; }
+}
+
+/* The resume drops onto its hook and swings until it hangs still. */
+@keyframes hang {
+  0% { transform: translateY(-46px) rotate(-1.6deg); opacity: 0; }
+  14% { opacity: 1; }
+  24% { transform: rotate(1.4deg); }
+  48% { transform: rotate(-1.1deg); }
+  68% { transform: rotate(0.55deg); }
+  86% { transform: rotate(-0.2deg); }
+  100% { transform: none; }
+}
+.hang { animation: hang 1.5s cubic-bezier(0.4, 0, 0.4, 1) both; }
+
+/* The sticker behind the hero's clock */
+@keyframes me-pop {
+  from { transform: translateY(26px) scale(0.5) rotate(14deg); opacity: 0; }
+  60% { transform: translateY(-5px) scale(1.05) rotate(-3deg); opacity: 1; }
+}
+@keyframes me-gone { to { transform: translateY(16px) scale(0.7) rotate(8deg); opacity: 0; } }
+.me-pop { animation: me-pop 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.me-gone { animation: me-gone 0.18s ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hang { animation: none; }
+  .me-pop, .me-gone { animation-duration: 1ms; }
+  dialog.sheet, dialog.sheet::backdrop, .sheet-pane { transition: none; }
+}
