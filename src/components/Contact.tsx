@@ -3,7 +3,7 @@ import portfolioData from '../data/portfolio.json';
 import { AnimatePresence, motion } from 'motion/react';
 import { isTypingTarget } from '../lib/utils';
 import { scrollToTarget } from '../utils/navigation';
-import { ArrowRight, Check, CheckCircle2, Copy, Linkedin, Mail, Phone, XCircle } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, Instagram, Linkedin, Mail, Phone, XCircle } from 'lucide-react';
 
 interface FormState {
   name: string;
@@ -133,6 +133,12 @@ export default function Contact() {
                     <Linkedin size={18} />
                   </div>
                   <span className="font-light text-sm md:text-lg break-all md:break-normal">{portfolioData.contact.linkedin}</span>
+                </a>
+                <a href={portfolioData.contact.instagramUrl} target="_blank" rel="noreferrer" className="contact-link flex items-center gap-3 md:gap-4 text-white/80 hover:text-white transition-colors group w-full md:w-fit">
+                  <div className="shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-full glass-pill flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all">
+                    <Instagram size={18} />
+                  </div>
+                  <span className="font-light text-sm md:text-lg break-all md:break-normal">{portfolioData.contact.instagram}</span>
                 </a>
               </div>
             </div>

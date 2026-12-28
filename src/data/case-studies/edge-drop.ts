@@ -8,7 +8,7 @@ import type { CaseStudy } from './types';
  * are quoted because the sources do not give stable figures for them.
  */
 const edgeDrop: CaseStudy = {
-  seoTitle: 'Edge Drop - Clipboard Shelf Case Study',
+  seoTitle: 'Edge Drop - Windows Clipboard App Case Study',
   seoDescription:
     'Edge Drop is a free Windows clipboard shelf that waits on the edge of your screen. Point at the edge, then click or drag anything you copied into any app.',
   keywords: [

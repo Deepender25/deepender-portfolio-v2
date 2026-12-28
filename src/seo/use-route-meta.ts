@@ -24,10 +24,11 @@ export function useRouteMeta(pathname: string) {
     document.title = meta.title;
     upsert('meta', 'name', 'description', 'content', meta.description);
     upsert('meta', 'name', 'robots', 'content', meta.robots);
-    upsert('link', 'rel', 'canonical', 'href', meta.canonical);
+    if (meta.canonical) upsert('link', 'rel', 'canonical', 'href', meta.canonical);
+    else document.head.querySelector('link[rel="canonical"]')?.remove();
 
     upsert('meta', 'property', 'og:type', 'content', meta.ogType);
-    upsert('meta', 'property', 'og:url', 'content', meta.canonical);
+    upsert('meta', 'property', 'og:url', 'content', meta.canonical ?? window.location.href);
     upsert('meta', 'property', 'og:title', 'content', meta.title);
     upsert('meta', 'property', 'og:description', 'content', meta.description);
     upsert('meta', 'property', 'og:image', 'content', meta.image);

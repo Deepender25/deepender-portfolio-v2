@@ -24,6 +24,20 @@ export const findProject = (slug: string) => portfolio.projects.find((p) => proj
 /** The long-form write-up for a project, if it has one */
 export const projectCaseStudy = (project: { title: string }): CaseStudy | null => findCaseStudy(projectSlug(project.title));
 
+/** An article about a project in an outside publication */
+export interface PressMention {
+  outlet: string;
+  title: string;
+  url: string;
+  /** ISO date */
+  date: string;
+  author?: string;
+  /** Verbatim from the article */
+  quote?: string;
+}
+
+export const projectPress = (project: { title: string }): PressMention[] => (project as { press?: PressMention[] }).press ?? [];
+
 /** In-page section routes — same document as "/", so they canonicalise to it */
 const HOME_ALIASES = new Set(['/', '/about', '/skills', '/experience', '/projects', '/contact', '/resume']);
 
@@ -47,8 +61,8 @@ const isLink = (value?: string) => Boolean(value && value !== '#');
 export interface RouteMeta {
   title: string;
   description: string;
-  /** Absolute canonical URL */
-  canonical: string;
+  /** Absolute canonical URL; null for unknown paths, which have no real page to point at */
+  canonical: string | null;
   robots: string;
   ogType: 'profile' | 'website';
   image: string;
@@ -111,7 +125,7 @@ export function routeMeta(pathname: string): RouteMeta {
     if (project) return workMeta(project);
   }
 
-  return { ...homeMeta(), robots: 'noindex, follow' };
+  return { ...homeMeta(), title: `Page not found | ${site.name}`, canonical: null, robots: 'noindex, follow' };
 }
 
 /* ── Structured data (schema.org JSON-LD) ──────────────────────────────── */
@@ -143,7 +157,12 @@ const personNode = () => {
     alumniOf: { '@type': 'CollegeOrUniversity', name: portfolio.about.education.university },
     ...(current ? { worksFor: { '@type': 'Organization', name: current.company } } : {}),
     knowsAbout: [...new Set(portfolio.skills.flatMap((group) => group.skills))],
-    sameAs: [portfolio.hero.social.github, portfolio.hero.social.linkedin].filter(isLink),
+    hasCredential: portfolio.about.certifications.map((cert) => ({
+      '@type': 'EducationalOccupationalCredential',
+      name: cert.name,
+      url: cert.link,
+    })),
+    sameAs: [portfolio.hero.social.github, portfolio.hero.social.linkedin, portfolio.hero.social.instagram, ...site.profiles].filter(isLink),
   };
 };
 
@@ -169,7 +188,7 @@ export function jsonLd(meta: RouteMeta) {
         {
           '@type': 'ProfilePage',
           '@id': ids.profile,
-          url: meta.canonical,
+          url: `${SITE_URL}/`,
           name: meta.title,
           description: meta.description,
           inLanguage: 'en',
@@ -184,6 +203,7 @@ export function jsonLd(meta: RouteMeta) {
 
   const workId = `${meta.canonical}#work`;
   const study = projectCaseStudy(project);
+  const press = projectPress(project);
   const { demo } = project as { demo?: { src: string; poster?: string } };
   const videoId = `${meta.canonical}#demo`;
   // A recorded walkthrough can show up as a video result in search
@@ -236,6 +256,18 @@ export function jsonLd(meta: RouteMeta) {
         creator: { '@id': ids.person },
         ...(study ? { dateCreated: study.year, abstract: study.summary } : {}),
         ...(videoNode ? { video: { '@id': videoId } } : {}),
+        ...(press.length
+          ? {
+              subjectOf: press.map((item) => ({
+                '@type': 'Article',
+                headline: item.title,
+                url: item.url,
+                datePublished: item.date,
+                publisher: { '@type': 'Organization', name: item.outlet },
+                ...(item.author ? { author: { '@type': 'Person', name: item.author } } : {}),
+              })),
+            }
+          : {}),
         sameAs: [project.github, project.live, (project as { msStore?: string }).msStore].filter(isLink),
       },
       ...(videoNode ? [videoNode] : []),
@@ -260,6 +292,7 @@ ${indexablePaths()
 export const robotsTxt = () => `User-agent: *
 Allow: /
 Disallow: /api/
+Allow: /api/download-resume
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `;

@@ -7,6 +7,7 @@ import clara from './clara';
 import cursorviacam from './cursorviacam';
 import edgeDrop from './edge-drop';
 import presenta from './presenta';
+import raresites from './raresites';
 import readmeArchitectAi from './readme-architect-ai';
 import subGen from './sub-gen';
 import videoToShorts from './video-to-shorts';
@@ -18,6 +19,7 @@ export * from './types';
 /** Case studies by project slug (see projectSlug in src/seo/meta.ts) */
 export const caseStudies: Record<string, CaseStudy> = {
   'edge-drop': edgeDrop,
+  raresites,
   wicky,
   clara,
   'campus-connect-ai': campusConnect,

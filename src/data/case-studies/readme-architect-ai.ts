@@ -8,7 +8,7 @@ import type { CaseStudy } from './types';
  * from the site as misleading are deliberately not repeated.
  */
 const readmeArchitectAi: CaseStudy = {
-  seoTitle: 'Readme Architect AI - Case Study',
+  seoTitle: 'Readme Architect AI - GitHub README Generator',
   seoDescription:
     'Readme Architect AI turns a GitHub repository URL into a complete README with Gemini AI, streams it live, and lets you edit, copy, download or save it to GitHub.',
   keywords: [

@@ -7,6 +7,7 @@
     "social": {
       "github": "https://github.com/Deepender25",
       "linkedin": "https://www.linkedin.com/in/deepender25/",
+      "instagram": "https://www.instagram.com/deepender.25",
       "email": "mailto:yadavdeepender65@gmail.com"
     }
   },
@@ -14,7 +15,7 @@
     "paragraphs": [
       "I work where applied AI meets product engineering: agents that hold real conversations, answer from real sources and ship as products people use.",
       "Wicky introduces people and joins the call by voice. Clara runs customer support in Hindi, English and Hinglish, answering only from official data. Voice Tutor teaches students from their own notes.",
-      "Across all of them I focus on trust: grounded answers, streaming voice you can interrupt, and tests that measure what matters. And I ship full products end to end, like Edge Drop on the Microsoft Store."
+      "Across all of them I focus on trust: grounded answers, streaming voice you can interrupt, and tests that measure what matters. And I ship full products end to end, like Edge Drop on the Microsoft Store and RareSites, a free library of website prompts."
     ],
     "education": {
       "degree": "B.Tech CS & Eng (AI/ML)",
@@ -77,6 +78,35 @@
       "github": "https://github.com/Deepender25/Edge-Drop",
       "live": "https://www.edgedrop.app/",
       "msStore": "https://apps.microsoft.com/detail/9P3JMHN9M4NR",
+      "press": [
+        {
+          "outlet": "Windows Central",
+          "title": "This new Windows 11 clipboard utility is genuinely great, but I think the name is holding it back",
+          "url": "https://www.windowscentral.com/software-apps/i-love-this-windows-11-clipboard-utility-but-it-needs-a-new-name",
+          "date": "2026-07-17",
+          "author": "Sean Endicott",
+          "quote": "it has earned a permanent spot right alongside Windows 11's default clipboard"
+        },
+        {
+          "outlet": "gHacks",
+          "title": "Edge Drop Clipboard Manager Brings Mouse-Driven Copy Management to Windows 11",
+          "url": "https://www.ghacks.net/2026/07/18/edge-drop-clipboard-manager-brings-mouse-driven-copy-management-to-windows-11/",
+          "date": "2026-07-18"
+        },
+        {
+          "outlet": "Windows Central",
+          "title": "I've covered hundreds of apps for Windows Central, and I personally recommend these 6 to fix Windows 11 and replace Microsoft's apps",
+          "url": "https://www.windowscentral.com/hardware/ive-covered-hundreds-of-apps-for-windows-central-and-i-personally-recommend-these-6-to-fix-windows-11-and-replace-microsofts-apps",
+          "date": "2026-07-30",
+          "author": "Sean Endicott"
+        },
+        {
+          "outlet": "One Page Love",
+          "title": "Edge Drop, One Page Website Award",
+          "url": "https://onepagelove.com/edge-drop",
+          "date": "2026-12-16"
+        }
+      ],
       "showStars": true,
       "clip": "/videos/edge-drop-loop.webm",
       "poster": "/videos/edge-drop-tour.jpg",
@@ -112,6 +142,28 @@
         }
       ],
       "icon": "AppWindow"
+    },
+    {
+      "title": "RareSites",
+      "category": "PROMPT LIBRARY",
+      "description": "My current project: a free library of animated website designs. Each one comes with a video and one long prompt that an AI coding agent can build the whole site from.",
+      "tech": [
+        "Astro",
+        "TypeScript",
+        "Tailwind CSS",
+        "GSAP",
+        "Three.js",
+        "Cloudflare Workers"
+      ],
+      "github": "#",
+      "live": "https://www.raresites.app/",
+      "clip": "/videos/raresites.webm",
+      "poster": "/videos/raresites.jpg",
+      "ogImage": "/videos/raresites-og.jpg",
+      "demo": {
+        "src": "/videos/raresites/master.m3u8",
+        "poster": "/videos/raresites-demo.jpg"
+      }
     },
     {
       "title": "Wicky",
@@ -435,7 +487,9 @@
     "email": "yadavdeepender65@gmail.com",
     "phone": "+91 7015878120",
     "linkedin": "linkedin.com/in/deepender25",
-    "linkedinUrl": "https://www.linkedin.com/in/deepender25/"
+    "linkedinUrl": "https://www.linkedin.com/in/deepender25/",
+    "instagram": "instagram.com/deepender.25",
+    "instagramUrl": "https://www.instagram.com/deepender.25"
   },
   "testimonials": []
 }

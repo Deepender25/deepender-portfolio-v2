@@ -23,11 +23,22 @@
       "destination": "/work/:slug/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/:section(about|skills|experience|projects|contact|resume)",
       "destination": "/index.html"
     }
   ],
   "redirects": [
+    {
+      "source": "/api/download-resume",
+      "destination": "https://deepender.edgedrop.app/resume.pdf",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "deepender.vercel.app" }],
+      "destination": "https://deepender.edgedrop.app/:path",
+      "permanent": true
+    },
     {
       "source": "/work/campus-chatbot",
       "destination": "/work/campus-connect-ai",

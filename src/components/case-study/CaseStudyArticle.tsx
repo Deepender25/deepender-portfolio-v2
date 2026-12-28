@@ -6,6 +6,7 @@ import { cn } from '../../lib/utils';
 import StreamVideo from '../ui/StreamVideo';
 import ProjectCover from '../ui/ProjectCover';
 import { projectClips, type Clip } from '../../lib/clips';
+import { projectPress } from '../../seo/meta';
 import { Diagram } from './diagrams';
 
 interface ProjectLike {
@@ -168,6 +169,7 @@ export default function CaseStudyArticle({ project, study, index, scrollRoot }: 
   const [stillPortrait, setStillPortrait] = useState(false);
   const [active, setActive] = useState(study.sections[0]?.id ?? '');
   const category = project.category ?? project.tech[0];
+  const press = projectPress(project);
 
   /* Highlight the section being read in the contents list */
   useEffect(() => {
@@ -398,6 +400,42 @@ export default function CaseStudyArticle({ project, study, index, scrollRoot }: 
             </figcaption>
             )}
           </figure>
+        </section>
+      )}
+
+      {/* ── Outside coverage ────────────────────────────────────────── */}
+      {press.length > 0 && (
+        <section aria-labelledby="press-title" className="mt-16 md:mt-24">
+          <h2 id="press-title" className={cn(eyebrowClass, 'flex items-center gap-3')}>
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            In the press
+          </h2>
+          <ul className="mt-6 grid gap-3 md:grid-cols-2">
+            {press.map((item) => (
+              <li key={item.url}>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="group flex h-full flex-col rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.05] md:p-7"
+                >
+                  <span className="flex items-center justify-between gap-4 font-display text-lg font-medium text-white">
+                    {item.outlet}
+                    <ArrowUpRight size={16} aria-hidden className="shrink-0 text-white/40 transition-colors group-hover:text-white" />
+                  </span>
+                  <span className="mt-4 text-base font-light leading-relaxed text-white/75">
+                    {item.quote ? `“…${item.quote}.”` : item.title}
+                  </span>
+                  <span className="mt-auto pt-5 font-mono text-[11px] tracking-wide text-white/40">
+                    {item.author && `${item.author}, `}
+                    <time dateTime={item.date}>
+                      {new Date(item.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}
+                    </time>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

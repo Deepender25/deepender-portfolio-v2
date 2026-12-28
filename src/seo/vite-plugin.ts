@@ -13,6 +13,7 @@ import {
   portfolio,
   projectCaseStudy,
   projectPath,
+  projectPress,
   robotsTxt,
   routeMeta,
   site,
@@ -38,7 +39,7 @@ function headTags(meta: RouteMeta) {
   const tags = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
-    `<link rel="canonical" href="${esc(meta.canonical)}" />`,
+    ...(meta.canonical ? [`<link rel="canonical" href="${esc(meta.canonical)}" />`] : []),
     `<meta name="robots" content="${meta.robots}" />`,
     `<meta name="author" content="${esc(site.name)}" />`,
     // Search Console "HTML tag" ownership check — set the token in site.config.json
@@ -49,7 +50,7 @@ function headTags(meta: RouteMeta) {
     `<meta property="og:type" content="${meta.ogType}" />`,
     `<meta property="og:site_name" content="${esc(site.name)}" />`,
     `<meta property="og:locale" content="${site.locale}" />`,
-    `<meta property="og:url" content="${esc(meta.canonical)}" />`,
+    ...(meta.canonical ? [`<meta property="og:url" content="${esc(meta.canonical)}" />`] : []),
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:image" content="${esc(meta.image)}" />`,
@@ -103,11 +104,27 @@ function caseStudyHtml(project: NonNullable<RouteMeta['project']>) {
   return `<p>${esc(study.tagline)}</p><p>${esc(study.summary)}</p>${video}${sections}`;
 }
 
+function pressHtml(project: NonNullable<RouteMeta['project']>) {
+  const press = projectPress(project);
+  if (!press.length) return '';
+  return `<h2>In the press</h2><ul>${press.map((item) => `<li><a href="${esc(item.url)}">${esc(item.title)}</a> - ${esc(item.outlet)}</li>`).join('')}</ul>`;
+}
+
+/* The home page's own sections, in the same words visitors see */
+function homeHtml() {
+  const { education, paragraphs } = portfolio.about;
+  const jobs = portfolio.experience
+    .map((job) => `<h3>${esc(job.role)}, ${esc(job.company)}</h3><p>${esc(job.period)}</p><ul>${job.description.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`)
+    .join('');
+  const skills = portfolio.skills.map((group) => `<li>${esc(group.skills.join(', '))}</li>`).join('');
+  return `<p>${esc(portfolio.hero.description2)}</p><h2>About</h2>${paragraphs.map((text) => `<p>${esc(text)}</p>`).join('')}<p>${esc(education.degree)}, ${esc(education.university)}, ${esc(education.duration)}</p><h2>Experience</h2>${jobs}<h2>Skills</h2><ul>${skills}</ul>`;
+}
+
 function noscript(meta: RouteMeta) {
   const project = meta.project;
   const intro = project
-    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p>${caseStudyHtml(project)}<p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} - ${esc(site.jobTitle)}</a></p>`
-    : `<h1>${esc(site.name)}</h1><p>${esc(site.jobTitle)} · ${esc(site.location.city)}, India</p><p>${esc(portfolio.hero.description1)}</p>`;
+    ? `<h1>${esc(project.title)}</h1><p>${esc(project.description)}</p>${caseStudyHtml(project)}${pressHtml(project)}<p>Built with ${esc(project.tech.join(', '))}.</p><p><a href="/">${esc(site.name)} - ${esc(site.jobTitle)}</a></p>`
+    : `<h1>${esc(site.name)}</h1><p>${esc(site.jobTitle)} · ${esc(site.location.city)}, India</p><p>${esc(portfolio.hero.description1)}</p>${homeHtml()}`;
   const work = portfolio.projects
     .map((p) => `<li><a href="${projectPath(p)}">${esc(p.title)}</a> - ${esc(p.description)}</li>`)
     .join('');
@@ -167,6 +184,9 @@ export function seo(): Plugin {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, html);
       }
+
+      // Unknown URLs: the host serves this with a 404 status instead of a copy of the home page
+      fs.writeFileSync(path.join(outDir, '404.html'), replaceBetween(template, START, END, headTags(routeMeta('/404'))));
 
       for (const [name, make] of Object.entries(files)) {
         fs.writeFileSync(path.join(outDir, name), make());

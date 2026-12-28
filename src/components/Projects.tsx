@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { navigate } from '../utils/navigation';
 import { useFocusTrap } from '../lib/focus-trap';
 import { useScrollLock } from '../lib/scroll-lock';
-import { projectCaseStudy, projectPath } from '../seo/meta';
+import { projectCaseStudy, projectPress, projectPath } from '../seo/meta';
 import { canFallBack, projectClips, type Clip } from '../lib/clips';
 import ProjectCover from './ui/ProjectCover';
 import StreamVideo from './ui/StreamVideo';
@@ -351,6 +351,21 @@ export default function Projects() {
                       </span>
                     ))}
                   </div>
+
+                  {projectPress(project).length > 0 && (
+                    <p className="row-reveal text-sm font-light text-white/45">
+                      Covered by{' '}
+                      {/* One link per outlet, its first article; the case study lists them all */}
+                      {projectPress(project).filter((item, i, all) => all.findIndex((other) => other.outlet === item.outlet) === i).map((item, i, outlets) => (
+                        <span key={item.url}>
+                          {i > 0 && (i === outlets.length - 1 ? ' and ' : ', ')}
+                          <a href={item.url} target="_blank" rel="noopener" className="text-white/75 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white">
+                            {item.outlet}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                  )}
 
                   {/* Links */}
                   <div className="row-reveal flex flex-wrap items-center gap-3 pt-2">
