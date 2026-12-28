@@ -45,10 +45,10 @@ const wicky: CaseStudy = {
     heading: 'One introduction, start to finish.',
     title: 'Wicky demo: one introduction, start to finish',
     caption:
-      'Kavya asks for help with her first US shipments. Wicky finds Arjun, introduces them with both their consent, joins their Google Meet call and follows up on what they promised. Both people are fictional test members; everything Wicky says and sends is produced live by the system.',
+      'Kavya asks for help with her first US shipments. Wicky finds Arjun, introduces them with both their consent, joins their Google Meet call and follows up on what they promised. Both people are fictional test members; everything Wicky says and sends is produced live by the system. Cards on screen point out each step.',
     length: '8:23',
     isoDuration: 'PT8M23S',
-    uploadDate: '2026-11-17',
+    uploadDate: '2026-12-28',
     chapters: [
       { at: 0, label: 'Kavya signs in' },
       { at: 25, label: 'She tells Wicky what she needs' },
