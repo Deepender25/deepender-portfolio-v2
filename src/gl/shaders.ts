@@ -23,13 +23,17 @@ in vec2 v; out vec4 o;
 uniform vec2 uRes; uniform float uTop;   // size of the piece to draw, and how far down the page it starts
 uniform vec3 uA, uB, uC;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// hash() lines up into stripes on whole pixels, which shows in the dark parts; this one does not
+float grain(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
 }
 void main() {
   float down = (uTop + (1.0 - v.y) * uRes.y) / 900.0;
-  vec2 p = vec2(v.x * uRes.x / 900.0, 1.0 - down);
+  // The weave is sized for a wide screen; on a narrow one it shrinks with it, or a single patch would be larger than the whole screen.
+  float weave = clamp(uRes.x, 380.0, 900.0);
+  vec2 p = vec2(v.x * uRes.x / weave, 1.0 - down * 900.0 / weave);
   float a = 0.88;
   mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
   vec2 q = R * p;                       // q.x runs along the brush, q.y across it
@@ -40,10 +44,11 @@ void main() {
   float hair = noise(vec2(q.x * 2.6, q.y * 46.0));
   float s = broad * 0.72 + mid * 0.17 + fine * 0.08 + hair * 0.03;
   // Brightest on the first screen, calmer behind the text further down.
-  float level = mix(0.62, 1.0, smoothstep(1.2, 0.5, down));
+  // A narrow screen has text from edge to edge, so there it is calmer still.
+  float level = mix(mix(0.5, 0.62, smoothstep(480.0, 900.0, uRes.x)), 1.0, smoothstep(1.2, 0.5, down));
   vec3 c = mix(uA, uB, smoothstep(0.36, 0.72, s) * level);
   c = mix(c, uC, smoothstep(0.56, 0.92, s) * 0.9 * level);
-  c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  c += (grain(gl_FragCoord.xy) - 0.5) / 255.0;
   o = vec4(c, 1.0);
 }`;
 

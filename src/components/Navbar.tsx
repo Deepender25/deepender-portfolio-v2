@@ -70,7 +70,7 @@ export default function Navbar() {
       {/* Blur that fades out downwards. The contrast and brightness keep the page's own light and shade, and dim bright things passing under so the links stay readable */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-300 ${docked || isOpen ? 'opacity-100' : 'opacity-0'} ${isOpen ? 'bottom-0 bg-[#0b0b0c]/60 [mask-image:none]' : '-bottom-6 [mask-image:linear-gradient(to_bottom,black_62%,transparent)]'} [backdrop-filter:blur(20px)_contrast(0.88)_brightness(0.62)]`}
+        className={`pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-300 ${docked || isOpen ? 'opacity-100' : 'opacity-0'} ${isOpen ? 'bottom-0 bg-[#0b0b0c]/60 [mask-image:none]' : '-bottom-14 [mask-image:linear-gradient(to_bottom,black_34%,rgb(0_0_0/0.72)_52%,rgb(0_0_0/0.26)_76%,transparent)] md:-bottom-6 md:[mask-image:linear-gradient(to_bottom,black_62%,transparent)]'} [backdrop-filter:blur(20px)_contrast(0.88)_brightness(0.62)]`}
       />
       <div className="relative flex h-[64px] items-center justify-between px-4 md:h-[72px] md:px-[3.6vw] lg:px-[5vw]">
         {/* The hero's glass name flies into this place; from then on this is the name */}
