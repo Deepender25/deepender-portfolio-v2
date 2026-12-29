@@ -74,7 +74,12 @@ export default function Hero({ paused }: { paused: boolean }) {
 
       {/* The introduction, on its own once the glass has scrolled away */}
       <div id="intro" className="relative mx-4 scroll-mt-28 px-4 pb-10 pt-16 md:mx-[3.6vw] md:px-8 md:pb-16 md:pt-24 lg:mx-[5vw] lg:px-10">
-        <StickerPile className="absolute -bottom-9 right-2 w-[104px] md:bottom-auto md:right-8 md:top-[calc(100%-1.5rem)] md:w-[150px] xl:right-14 xl:w-[176px]"><LooseMe name="meditating" rot={5} /></StickerPile>
+        {/* Floats from one side to the other and back. The track is as long as the way it goes, the sticker sits at its right end */}
+        <div className="pointer-events-none absolute inset-x-2 -bottom-[5.25rem] [--me:104px] md:inset-x-8 md:bottom-auto md:top-[calc(100%-1.5rem)] md:[--me:150px] xl:inset-x-14 xl:[--me:176px]">
+          <div className="drift relative w-[calc(100%-var(--me))]">
+            <div className="levitate absolute bottom-0 left-full w-(--me) md:bottom-auto md:top-0"><StickerPile className="pointer-events-auto"><LooseMe name="meditating" rot={0} /></StickerPile></div>
+          </div>
+        </div>
         <p className="max-w-[20ch] text-balance font-display text-[2.3rem] font-medium leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl md:max-w-[24ch] md:text-6xl xl:text-[4.6rem]">
           {portfolioData.hero.description1}
         </p>

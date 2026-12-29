@@ -1,12 +1,12 @@
 {
-  "version": "43ad7645",
+  "version": "ada841ac",
   "width": 1680,
   "height": 2174,
   "links": [
     {
       "url": "https://www.linkedin.com/in/deepender25/",
       "box": [
-        41.22,
+        40.27,
         5.98,
         19.31,
         1.63
@@ -15,91 +15,82 @@
     {
       "url": "https://github.com/Deepender25",
       "box": [
-        61.66,
+        60.71,
         5.98,
         16.47,
         1.63
       ]
     },
     {
-      "url": "https://deepender.vercel.app/",
+      "url": "https://deepender.edgedrop.app/",
       "box": [
-        78.83,
+        77.88,
         5.98,
-        13.92,
+        15.82,
         1.63
       ]
     },
     {
       "url": "https://rationalgo.ai/",
       "box": [
-        19.19,
-        24.91,
-        28.29,
+        19.11,
+        24.78,
+        28.12,
         1.48
       ]
     },
     {
       "url": "https://github.com/Deepender25/Edge-Drop",
       "box": [
-        53.3,
-        44.69,
+        47.36,
+        41.8,
         16.34,
         1.48
       ]
     },
     {
-      "url": "https://edgedrop.vercel.app/",
+      "url": "https://edgedrop.app/",
       "box": [
-        69.95,
-        44.69,
-        13.58,
+        64.05,
+        41.8,
+        9.14,
         1.48
       ]
     },
     {
       "url": "https://github.com/Deepender25/Edge-Drop",
       "box": [
-        50.55,
-        47.64,
-        5.05,
+        40.94,
+        44.66,
+        5.39,
         1.47
       ]
     },
     {
       "url": "https://apps.microsoft.com/detail/9P3JMHN9M4NR",
       "box": [
-        60.17,
-        47.64,
-        10.26,
+        48.61,
+        44.66,
+        10.52,
         1.47
       ]
     },
     {
-      "url": "https://github.com/Deepender25/Campus_Chatbot",
+      "url": "https://deepender.edgedrop.app/work/wicky",
       "box": [
-        43.22,
-        53.39,
-        20.22,
-        1.65
+        57.53,
+        51.89,
+        23.67,
+        1.64
       ]
     },
     {
-      "url": "https://github.com/Deepender25/Readme-Architect-AI",
+      "url": "https://www.raresites.app/",
       "box": [
-        44.28,
-        60.8,
-        22.97,
-        1.65
-      ]
-    },
-    {
-      "url": "https://readmearchitect.vercel.app/",
-      "box": [
-        68.0,
-        60.8,
-        17.45,
-        1.65
+        43.64,
+        62.14,
+        8.54,
+        1.64
       ]
     }
   ]

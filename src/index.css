@@ -264,6 +264,15 @@ dialog.sheet.closing::backdrop { opacity: 0; }
 .hang { animation: hang 1.5s cubic-bezier(0.4, 0, 0.4, 1) both; }
 
 /* The sticker behind the hero's clock */
+/* The meditating me: across and back, while slowly rising and sinking. Only transforms, so it costs no painting */
+@keyframes drift { to { transform: translateX(-100%); } }
+@keyframes levitate { from { transform: translateY(5px) rotate(-3deg); } to { transform: translateY(-11px) rotate(4deg); } }
+.drift { animation: drift 13s cubic-bezier(0.42, 0, 0.58, 1) infinite alternate; }
+.levitate { animation: levitate 3.1s cubic-bezier(0.42, 0, 0.58, 1) infinite alternate; }
+@media (min-width: 48rem) { .drift { animation-duration: 24s; } }
+/* It waits while it is held or pointed at */
+.drift:hover, .drift:hover .levitate, .drift:active, .drift:active .levitate { animation-play-state: paused; }
+
 @keyframes me-pop {
   from { transform: translateY(26px) scale(0.5) rotate(14deg); opacity: 0; }
   60% { transform: translateY(-5px) scale(1.05) rotate(-3deg); opacity: 1; }
@@ -273,7 +282,7 @@ dialog.sheet.closing::backdrop { opacity: 0; }
 .me-gone { animation: me-gone 0.18s ease-in both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hang { animation: none; }
+  .hang, .drift, .levitate { animation: none; }
   .me-pop, .me-gone { animation-duration: 1ms; }
   dialog.sheet, dialog.sheet::backdrop, .sheet-pane { transition: none; }
 }

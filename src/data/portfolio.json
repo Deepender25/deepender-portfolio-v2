@@ -46,7 +46,7 @@
   },
   "experience": [
     {
-      "role": "AI/ML Intern",
+      "role": "AI/ML Engineer",
       "company": "RationalGo AI",
       "link": "https://www.linkedin.com/company/rationalgo",
       "sticker": { "src": "/images/stickers/logo-rationalgo.webp", "w": 532, "h": 532, "rot": 4, "ring": [92, 92] },
@@ -64,7 +64,7 @@
       "sticker": { "src": "/images/stickers/logo-gurugram.webp", "w": 533, "h": 642, "rot": 3, "ring": [72, 82] },
       "period": "Feb 2026 – Present",
       "description": [
-        "Led a team of 4–5 members to scrape, clean, and maintain a structured database of 300+ company profiles.",
+        "Led a team of 8–9 to scrape, clean, and maintain a structured database of 500+ company profiles.",
         "Built automated data pipelines cutting manual data entry time by ~40%, supporting placement drive coordination."
       ]
     }

@@ -6,6 +6,12 @@ import { StuckMe } from './ui/Me';
 import { Hook } from './ui/StickerPile';
 
 const PDF = `/resume.pdf?v=${resume.version}`;
+/** Named after the day it is saved, like Deepender_Resume_29-Dec-2026.pdf: scripts/resume-numbers.py keeps its numbers current. */
+const fileName = () => {
+  const today = new Date();
+  const month = today.toLocaleDateString('en-US', { month: 'short' });
+  return `Deepender_Resume_${String(today.getDate()).padStart(2, '0')}-${month}-${today.getFullYear()}.pdf`;
+};
 const pill = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-[scale,background-color] duration-300 hover:scale-[1.04] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70';
 const quiet = `${pill} bg-white/12 text-white hover:bg-white/20`;
 
@@ -43,7 +49,7 @@ function Resume({ onClose }: { onClose: () => void }) {
             <h2 className="font-display text-[3rem] font-medium leading-none tracking-[-0.04em] md:text-[4.2rem]">Resume</h2>
             <p className="mt-4 max-w-[19rem] text-pretty text-lg leading-relaxed text-white/75">My work, projects and studies on one page. The links on the paper open too.</p>
             <div className="mt-7 flex flex-wrap gap-2.5 lg:flex-col lg:items-start">
-              <a href={PDF} download="Deepender_Yadav_Resume.pdf" className={`${pill} bg-white text-black`}><Download size={18} aria-hidden="true" />Download PDF</a>
+              <a href={PDF} download={fileName()} className={`${pill} bg-white text-black`}><Download size={18} aria-hidden="true" />Download PDF</a>
               <a href={PDF} target="_blank" rel="noreferrer" className={quiet}>Open PDF<ArrowUpRight size={18} aria-hidden="true" /></a>
               <button type="button" aria-pressed={zoomed} onClick={() => setZoomed(!zoomed)} className={`${quiet} md:hidden`}>
                 {zoomed ? <ZoomOut size={18} aria-hidden="true" /> : <ZoomIn size={18} aria-hidden="true" />}{zoomed ? 'Fit to screen' : 'Zoom in'}

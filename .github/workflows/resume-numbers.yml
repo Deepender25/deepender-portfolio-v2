@@ -1,0 +1,40 @@
+name: Resume numbers
+
+on:
+  schedule:
+    # Every day at 17:20 in India, after Edge Drop's own count
+    - cron: '50 11 * * *'
+  push:
+    branches: [main]
+    # The Microsoft Store installs in it are changed by hand
+    paths: [scripts/resume/numbers.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: resume-numbers
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pypdf==6.21.2 pypdfium2==5.15.2 pillow==11.2.1
+      - run: python scripts/resume-numbers.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save the new resume
+        run: |
+          git add public/resume.pdf public/images/resume.webp src/data/resume.json scripts/resume/numbers.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update the numbers on the resume'
+          git push
