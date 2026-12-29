@@ -251,6 +251,12 @@ dialog.sheet.closing::backdrop { opacity: 0; }
   dialog.sheet[open]::backdrop { opacity: 0; }
 }
 
+/* The resume enlarged: a scrollbar that shows on the blurred page, in space kept for it so nothing shifts */
+.sheet-scroll { scrollbar-gutter: stable; }
+.sheet-scroll::-webkit-scrollbar-track { background: transparent; }
+.sheet-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.28); }
+.sheet-scroll::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.45); }
+
 /* The resume drops onto its hook and swings until it hangs still. */
 @keyframes hang {
   0% { transform: translateY(-46px) rotate(-1.6deg); opacity: 0; }
